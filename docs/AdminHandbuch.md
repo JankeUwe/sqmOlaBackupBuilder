@@ -1,6 +1,6 @@
 # sqmOlaBackupBuilder - Handbuch
 
-Version 0.1.0.0, Stand 2026-10-10, passend zu Ola Hallengrens Maintenance Solution 2026-06-29.
+Stand: 2026-10-10, sqmOlaBackupBuilder 0.1.0.0, passend zu Ola Hallengrens Maintenance Solution 2026-06-29.
 
 ## 1. Zweck
 
@@ -24,6 +24,8 @@ Voraussetzungen: Windows PowerShell 5.1 oder PowerShell 7, .NET Framework 4.5. K
 Module. Fuer die PowerShell-Ausgabe (`Invoke-DbaQuery`) wird auf dem Zielsystem dbatools benoetigt.
 
 ## 3. Aufbau der Oberflaeche
+
+![sqmOlaBackupBuilder: Kategorienliste, Felder, Agent-Job-Ausgabe mit Syntaxfaerbung](sqmOlaBackupBuilder-gui.png)
 
 1. **Verbindung** (optional): Server, Windows- oder SQL-Authentifizierung, TrustServerCertificate.
    Die letzten zehn Server und der Login (nie das Passwort) werden in
