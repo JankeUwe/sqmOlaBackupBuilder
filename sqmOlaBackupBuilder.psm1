@@ -1,0 +1,19 @@
+﻿<#
+	===========================================================================
+	 Module Name: sqmOlaBackupBuilder
+	===========================================================================
+#>
+
+$script:sobModuleVersion = '0.1.0.0'
+# Letzte Verbindungsangaben der GUI (ohne Passwort)
+$script:sobConfigPath    = Join-Path $env:APPDATA 'sqmOlaBackupBuilder\config.json'
+# Zustand der (einen) offenen GUI-Instanz - Event-Handler laufen im Modul-Kontext
+$script:sobUi            = $null
+
+$PublicPath  = Join-Path $PSScriptRoot 'Public'
+$PrivatePath = Join-Path $PSScriptRoot 'Private'
+
+Get-ChildItem -Path $PrivatePath -Filter *.ps1 -ErrorAction SilentlyContinue | ForEach-Object { . $_.FullName }
+Get-ChildItem -Path $PublicPath -Filter *.ps1 -ErrorAction SilentlyContinue | ForEach-Object { . $_.FullName }
+
+# Export wird ausschliesslich durch FunctionsToExport in sqmOlaBackupBuilder.psd1 gesteuert.
