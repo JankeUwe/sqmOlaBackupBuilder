@@ -17,7 +17,8 @@ Works in Windows PowerShell 5.1 and PowerShell 7.
 
 **Project page:** [powershelldba.de/sqmolabackupbuilder](https://www.powershelldba.de/sqmolabackupbuilder/) ·
 **Handbook (German):** [docs/AdminHandbuch.md](docs/AdminHandbuch.md), as
-[PDF](https://www.powershelldba.de/sqmolabackupbuilder/downloads/sqmOlaBackupBuilder-Handbuch.pdf)
+[PDF](https://www.powershelldba.de/sqmolabackupbuilder/downloads/sqmOlaBackupBuilder-Handbuch.pdf) ·
+**Slides:** [presentation](https://www.powershelldba.de/presentations/sqmOlaBackupBuilder_Presentation.html)
 
 ## Start
 
