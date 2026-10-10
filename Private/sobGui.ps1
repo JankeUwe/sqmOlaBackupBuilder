@@ -72,9 +72,7 @@ function New-sobButton([string]$Text, [int]$Width = 110) {
 function Set-sobCueBanner {
 	param($TextBox, [string]$Text)
 	if (-not $Text -or -not $TextBox.IsHandleCreated) { return }
-	if (-not ('Sob.Native' -as [type])) {
-		Add-Type -Namespace Sob -Name Native -MemberDefinition '[System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] public static extern System.IntPtr SendMessage(System.IntPtr hWnd, int msg, System.IntPtr wParam, string lParam);'
-	}
+	Initialize-sobNative
 	[void][Sob.Native]::SendMessage($TextBox.Handle, 0x1501, [System.IntPtr]1, $Text)
 }
 
@@ -146,7 +144,7 @@ function New-sobField {
 # Formularaufbau
 # ===========================================================================================
 function New-sobMainForm {
-	$ui = @{ Loading = $true; Fields = [ordered]@{}; Info = $null; Conn = $null; Tabs = @{} }
+	$ui = @{ Loading = $true; Fields = [ordered]@{}; Info = $null; Conn = $null }
 	$script:sobUi = $ui
 	$tip = New-Object System.Windows.Forms.ToolTip
 	$tip.AutoPopDelay = 20000
@@ -227,46 +225,59 @@ function New-sobMainForm {
 	$split.Orientation = 'Vertical'
 	$ui.Split = $split
 
-	# links: Parameter-Reiter + Hilfe
+	# links: Kategorienliste (wie der Optionen-Dialog von Visual Studio), Felder, Hilfe
 	$left = New-Object System.Windows.Forms.TableLayoutPanel
-	$left.Dock = 'Fill'; $left.ColumnCount = 1; $left.RowCount = 2
+	$left.Dock = 'Fill'; $left.ColumnCount = 2; $left.RowCount = 2
+	[void]$left.ColumnStyles.Add((New-Object System.Windows.Forms.ColumnStyle('Absolute', 230)))
+	[void]$left.ColumnStyles.Add((New-Object System.Windows.Forms.ColumnStyle('Percent', 100)))
 	[void]$left.RowStyles.Add((New-Object System.Windows.Forms.RowStyle('Percent', 100)))
-	[void]$left.RowStyles.Add((New-Object System.Windows.Forms.RowStyle('Absolute', 78)))
-	$tabs = New-Object System.Windows.Forms.TabControl
-	$tabs.Dock = 'Fill'
-	$tabs.Multiline = $true
-	$ui.ParamTabs = $tabs
+	[void]$left.RowStyles.Add((New-Object System.Windows.Forms.RowStyle('Absolute', 84)))
+
+	$nav = New-Object System.Windows.Forms.ListBox
+	$nav.Dock = 'Fill'
+	$nav.DrawMode = 'OwnerDrawFixed'
+	$nav.ItemHeight = 32
+	$nav.IntegralHeight = $false
+	$nav.Margin = New-Object System.Windows.Forms.Padding(0, 0, 6, 0)
+	$nav.Add_DrawItem({ param($s, $e) Invoke-sobDrawNav $s $e })
+	$nav.Add_SelectedIndexChanged({ Show-sobGroup $script:sobUi.Nav.SelectedItem })
+	$ui.Nav = $nav
+
+	$content = New-Object System.Windows.Forms.Panel
+	$content.Dock = 'Fill'
+	$ui.Pages = [ordered]@{}
+	$ui.GroupCount = @{}
 
 	foreach ($grp in (Get-sobParameterDefinition | Group-Object Group)) {
-		$page = New-Object System.Windows.Forms.TabPage
-		$page.Text = $grp.Name
-		$page.Tag = $grp.Name
 		$tbl = New-Object System.Windows.Forms.TableLayoutPanel
 		$tbl.Dock = 'Fill'
 		$tbl.AutoScroll = $true
+		$tbl.Visible = $false
 		$tbl.ColumnCount = 3
 		$tbl.RowCount = 0
 		$tbl.Padding = New-Object System.Windows.Forms.Padding(4, 6, 20, 4)
-		[void]$tbl.ColumnStyles.Add((New-Object System.Windows.Forms.ColumnStyle('Absolute', 250)))
+		[void]$tbl.ColumnStyles.Add((New-Object System.Windows.Forms.ColumnStyle('Absolute', 215)))
 		[void]$tbl.ColumnStyles.Add((New-Object System.Windows.Forms.ColumnStyle('Percent', 100)))
 		[void]$tbl.ColumnStyles.Add((New-Object System.Windows.Forms.ColumnStyle('Absolute', 90)))
 		foreach ($d in $grp.Group) { New-sobField -Def $d -Table $tbl -Tip $tip }
 		# Fuellzeile, damit die Zeilen oben bleiben
 		$tbl.RowCount++
 		[void]$tbl.RowStyles.Add((New-Object System.Windows.Forms.RowStyle('Percent', 100)))
-		$page.Controls.Add($tbl)
-		[void]$tabs.TabPages.Add($page)
-		$ui.Tabs[$grp.Name] = $page
+		$content.Controls.Add($tbl)
+		$ui.Pages[$grp.Name] = $tbl
+		$ui.GroupCount[$grp.Name] = 0
+		[void]$nav.Items.Add($grp.Name)
 	}
-	$left.Controls.Add($tabs, 0, 0)
+	$left.Controls.Add($nav, 0, 0)
+	$left.Controls.Add($content, 1, 0)
 
 	$ui.Help = New-Object System.Windows.Forms.Label
 	$ui.Help.Dock = 'Fill'
-	$ui.Help.BorderStyle = 'FixedSingle'
-	$ui.Help.Padding = New-Object System.Windows.Forms.Padding(6)
-	$ui.Help.BackColor = [System.Drawing.Color]::FromArgb(250, 250, 240)
+	$ui.Help.Padding = New-Object System.Windows.Forms.Padding(8, 6, 8, 6)
+	$ui.Help.Margin = New-Object System.Windows.Forms.Padding(0, 6, 0, 0)
 	$ui.Help.Text = 'Feld anklicken fuer Hilfe. Nur gesetzte Parameter landen im Befehl - "(Standard)" bzw. leer = Ola-Standardwert.'
 	$left.Controls.Add($ui.Help, 0, 1)
+	$left.SetColumnSpan($ui.Help, 2)
 	$split.Panel1.Controls.Add($left)
 
 	# rechts: Format, Job-Optionen, Ausgabe, Pruefung
@@ -301,16 +312,16 @@ function New-sobMainForm {
 	$tJob.Dock = 'Fill'; $tJob.ColumnCount = 1; $tJob.RowCount = 3
 	$f1 = New-Object System.Windows.Forms.FlowLayoutPanel; $f1.AutoSize = $true; $f1.WrapContents = $false
 	$f2 = New-Object System.Windows.Forms.FlowLayoutPanel; $f2.AutoSize = $true; $f2.WrapContents = $false
-	$ui.JobName = New-Object System.Windows.Forms.TextBox; $ui.JobName.Width = 300
+	$ui.JobName = New-Object System.Windows.Forms.TextBox; $ui.JobName.Width = 230
 	$ui.JobCategory = New-Object System.Windows.Forms.TextBox; $ui.JobCategory.Width = 150; $ui.JobCategory.Text = 'Database Maintenance'
 	$ui.JobOwner = New-Object System.Windows.Forms.TextBox; $ui.JobOwner.Width = 80; $ui.JobOwner.Text = 'sa'
 	$ui.JobOutput = New-Object System.Windows.Forms.CheckBox; $ui.JobOutput.Text = 'Ausgabedatei (SQLLOGDIR)'; $ui.JobOutput.Checked = $true; $ui.JobOutput.AutoSize = $true
 	$ui.Schedule = New-Object System.Windows.Forms.ComboBox; $ui.Schedule.DropDownStyle = 'DropDownList'; $ui.Schedule.Width = 110
 	[void]$ui.Schedule.Items.AddRange(@('kein Zeitplan', 'taeglich', 'woechentlich', 'Intervall'))
 	$ui.Schedule.SelectedIndex = 0
-	$ui.Time = New-Object System.Windows.Forms.DateTimePicker
-	$ui.Time.Format = 'Custom'; $ui.Time.CustomFormat = 'HH:mm'; $ui.Time.ShowUpDown = $true; $ui.Time.Width = 65
-	$ui.Time.Value = [datetime]::Today.AddHours(1)
+	$ui.Time = New-Object System.Windows.Forms.ComboBox; $ui.Time.Width = 70; $ui.Time.MaxDropDownItems = 16
+	for ($m = 0; $m -lt 1440; $m += 30) { [void]$ui.Time.Items.Add(('{0:00}:{1:00}' -f [math]::Floor($m / 60), ($m % 60))) }
+	$ui.Time.Text = '01:00'
 	$ui.Interval = New-Object System.Windows.Forms.NumericUpDown
 	$ui.Interval.Minimum = 1; $ui.Interval.Maximum = 1440; $ui.Interval.Value = 15; $ui.Interval.Width = 60
 	$ui.Days = [ordered]@{}
@@ -336,26 +347,40 @@ function New-sobMainForm {
 	foreach ($c in $ui.JobName, $ui.JobCategory, $ui.JobOwner) { $c.Add_TextChanged({ Update-sobOutput }) }
 	$ui.JobOutput.Add_CheckedChanged({ Update-sobOutput })
 	$ui.Schedule.Add_SelectedIndexChanged({ Update-sobJobPanel; Update-sobOutput })
-	$ui.Time.Add_ValueChanged({ Update-sobOutput })
+	$ui.Time.Add_TextChanged({ Update-sobOutput })
 	$ui.Interval.Add_ValueChanged({ Update-sobOutput })
 	$right.Controls.Add($gJob, 0, 1)
 
 	# Ausgabe-Reiter
-	$outTabs = New-Object System.Windows.Forms.TabControl
-	$outTabs.Dock = 'Fill'
-	$ui.OutTabs = $outTabs
-	$pCmd = New-Object System.Windows.Forms.TabPage; $pCmd.Text = 'Befehl'
-	$pDry = New-Object System.Windows.Forms.TabPage; $pDry.Text = 'Trockenlauf / Server-Ausgabe'
+	# Ausgabe: zwei Umschaltflaechen statt TabControl (dessen Reiterstreifen bleibt sonst hell)
+	$outBox = New-Object System.Windows.Forms.TableLayoutPanel
+	$outBox.Dock = 'Fill'; $outBox.ColumnCount = 1; $outBox.RowCount = 2; $outBox.Margin = New-Object System.Windows.Forms.Padding(0)
+	[void]$outBox.RowStyles.Add((New-Object System.Windows.Forms.RowStyle('Absolute', 30)))
+	[void]$outBox.RowStyles.Add((New-Object System.Windows.Forms.RowStyle('Percent', 100)))
+	$fTabs = New-Object System.Windows.Forms.FlowLayoutPanel
+	$fTabs.Dock = 'Fill'; $fTabs.WrapContents = $false; $fTabs.Margin = New-Object System.Windows.Forms.Padding(0)
+	$ui.OutButtons = @()
+	$i = 0
+	foreach ($t in 'Befehl', 'Trockenlauf / Server-Ausgabe') {
+		$tb = New-sobButton $t 210
+		$tb.Tag = $i++
+		$tb.Margin = New-Object System.Windows.Forms.Padding(0, 0, 2, 0)
+		$tb.Add_Click({ Show-sobOutTab $this.Tag })
+		$ui.OutButtons += $tb
+		$fTabs.Controls.Add($tb)
+	}
+	$outHost = New-Object System.Windows.Forms.Panel
+	$outHost.Dock = 'Fill'; $outHost.Margin = New-Object System.Windows.Forms.Padding(0)
 	foreach ($n in 'Output', 'DryRun') {
 		$rtb = New-Object System.Windows.Forms.RichTextBox
-		$rtb.Dock = 'Fill'; $rtb.ReadOnly = $true; $rtb.WordWrap = $false; $rtb.DetectUrls = $false
-		$rtb.BackColor = [System.Drawing.Color]::FromArgb(250, 250, 252)
+		$rtb.Dock = 'Fill'; $rtb.ReadOnly = $true; $rtb.WordWrap = $true; $rtb.ScrollBars = 'Vertical'; $rtb.DetectUrls = $false
 		$rtb.Font = New-Object System.Drawing.Font('Consolas', 10)
 		$ui[$n] = $rtb
+		$outHost.Controls.Add($rtb)
 	}
-	$pCmd.Controls.Add($ui.Output); $pDry.Controls.Add($ui.DryRun)
-	[void]$outTabs.TabPages.Add($pCmd); [void]$outTabs.TabPages.Add($pDry)
-	$right.Controls.Add($outTabs, 0, 2)
+	$outBox.Controls.Add($fTabs, 0, 0)
+	$outBox.Controls.Add($outHost, 0, 1)
+	$right.Controls.Add($outBox, 0, 2)
 
 	$fAct = New-Object System.Windows.Forms.FlowLayoutPanel
 	$fAct.Dock = 'Fill'; $fAct.WrapContents = $false
@@ -365,20 +390,26 @@ function New-sobMainForm {
 	$ui.Tip.SetToolTip($ui.DryRunBtn, "Fuehrt den Befehl mit @Execute = 'N' auf dem Server aus: Ola prueft alle Parameter (auch Edition, Verzeichnisse, Zertifikate) und gibt die BACKUP-Befehle nur aus.")
 	$ui.CreateJob = New-sobButton 'Job anlegen...' 110
 	$ui.Valid = New-sobLabel ''
-	$ui.Valid.Margin = New-Object System.Windows.Forms.Padding(10, 10, 3, 3)
+	$ui.Valid.Margin = New-Object System.Windows.Forms.Padding(10, 11, 3, 3)
 	$ui.Valid.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold)
 	foreach ($b in $ui.Copy, $ui.SaveSql, $ui.DryRunBtn, $ui.CreateJob) { $b.Margin = New-Object System.Windows.Forms.Padding(3, 6, 3, 3) }
 	$fAct.Controls.AddRange(@($ui.Copy, $ui.SaveSql, $ui.DryRunBtn, $ui.CreateJob, $ui.Valid))
 	$right.Controls.Add($fAct, 0, 3)
 
-	$lv = New-Object System.Windows.Forms.ListView
-	$lv.Dock = 'Fill'; $lv.View = 'Details'; $lv.FullRowSelect = $true; $lv.HideSelection = $false
-	[void]$lv.Columns.Add('Typ', 70)
-	[void]$lv.Columns.Add('Parameter', 200)
-	[void]$lv.Columns.Add('Meldung', 560)
-	$lv.Add_DoubleClick({ if ($this.SelectedItems.Count) { Select-sobField $this.SelectedItems[0].SubItems[1].Text } })
-	$ui.Issues = $lv
-	$right.Controls.Add($lv, 0, 4)
+	$gv = New-Object System.Windows.Forms.DataGridView
+	$gv.Dock = 'Fill'
+	$gv.ReadOnly = $true
+	$gv.RowHeadersVisible = $false
+	$gv.AllowUserToAddRows = $false; $gv.AllowUserToDeleteRows = $false; $gv.AllowUserToResizeRows = $false
+	$gv.SelectionMode = 'FullRowSelect'; $gv.MultiSelect = $false
+	$gv.ColumnHeadersHeightSizeMode = 'DisableResizing'; $gv.ColumnHeadersHeight = 26
+	foreach ($col in @(@('Typ', 70), @('Parameter', 220), @('Meldung', 0))) {
+		$i = $gv.Columns.Add($col[0], $col[0])
+		if ($col[1]) { $gv.Columns[$i].Width = $col[1] } else { $gv.Columns[$i].AutoSizeMode = 'Fill' }
+	}
+	$gv.Add_CellDoubleClick({ param($s, $e) if ($e.RowIndex -ge 0) { Select-sobField ([string]$s.Rows[$e.RowIndex].Cells[1].Value) } })
+	$ui.Issues = $gv
+	$right.Controls.Add($gv, 0, 4)
 	$split.Panel2.Controls.Add($right)
 
 	$root.Controls.Add($split, 0, 2)
@@ -404,7 +435,7 @@ function New-sobMainForm {
 	$ui.DryRunBtn.Add_Click({ Invoke-sobGuiDryRun })
 	$ui.CreateJob.Add_Click({ Invoke-sobGuiCreateJob })
 	$form.Add_Shown({
-			$script:sobUi.Split.SplitterDistance = [int]($script:sobUi.Split.Width * 0.47)
+			$script:sobUi.Split.SplitterDistance = [int]($script:sobUi.Split.Width * 0.56)
 			foreach ($f in $script:sobUi.Fields.Values) {
 				if ($f.Control -is [System.Windows.Forms.TextBox]) { Set-sobCueBanner $f.Control (Get-sobCue $f.Def) }
 			}
@@ -412,6 +443,13 @@ function New-sobMainForm {
 		})
 
 	$ui.Bold = New-Object System.Drawing.Font($form.Font, [System.Drawing.FontStyle]::Bold)
+	Set-sobTheme $form
+	Set-sobDarkToolTip $tip
+	$ui.Help.BackColor = $script:sobColors.Surface
+	$ui.Help.ForeColor = $script:sobColors.Text
+	$ui.Nav.BackColor = $script:sobColors.Bg
+	$nav.SelectedIndex = 0
+	Show-sobOutTab 0
 	$ui.Loading = $false
 	Update-sobJobPanel
 	$form
@@ -500,7 +538,7 @@ function Get-sobCommandArgs {
 		JobOwner          = if ($ui.JobOwner.Text.Trim()) { $ui.JobOwner.Text.Trim() } else { 'sa' }
 		JobOutputFile     = $ui.JobOutput.Checked
 		ScheduleType      = @('None', 'Daily', 'Weekly', 'Interval')[[math]::Max(0, $ui.Schedule.SelectedIndex)]
-		ScheduleTime      = $ui.Time.Value.ToString('HH:mm')
+		ScheduleTime      = $ui.Time.Text.Trim()
 		IntervalMinutes   = [int]$ui.Interval.Value
 	}
 	if ($ui.JobName.Text.Trim()) { $a.JobName = $ui.JobName.Text.Trim() }
@@ -536,46 +574,93 @@ function Update-sobOutput {
 	foreach ($f in $ui.Fields.Values) {
 		$set = $values.ContainsKey($f.Def.Name)
 		$f.Label.Font = if ($set) { $ui.Bold } else { $ui.Form.Font }
-		$f.Label.ForeColor = if ($set) { [System.Drawing.Color]::FromArgb(0, 84, 147) } else { [System.Drawing.SystemColors]::ControlText }
+		$f.Label.ForeColor = if ($set) { $script:sobColors.SynKeyword } else { $script:sobColors.Text }
 		if ($set) { $count[$f.Def.Group] = 1 + [int]$count[$f.Def.Group] }
 	}
-	foreach ($g in $ui.Tabs.Keys) {
-		$n = [int]$count[$g]
-		$ui.Tabs[$g].Text = if ($n) { "$g ($n)" } else { $g }
-	}
+	foreach ($g in @($ui.Pages.Keys)) { $ui.GroupCount[$g] = [int]$count[$g] }
+	$ui.Nav.Invalidate()
 	$ui.SetCount.Text = '{0} Parameter gesetzt' -f $values.Count
 
 	# Pruefung
 	$issues = @(Test-sqmOlaBackupParameter -Parameter $values)
-	$ui.Issues.BeginUpdate()
-	$ui.Issues.Items.Clear()
+	$ui.Issues.Rows.Clear()
 	foreach ($i in ($issues | Sort-Object @{ e = { $_.Severity -ne 'Error' } })) {
-		$it = New-Object System.Windows.Forms.ListViewItem($(if ($i.Severity -eq 'Error') { 'Fehler' } else { 'Hinweis' }))
-		[void]$it.SubItems.Add($i.Parameter)
-		[void]$it.SubItems.Add($i.Message)
-		$it.ForeColor = if ($i.Severity -eq 'Error') { [System.Drawing.Color]::Firebrick } else { [System.Drawing.Color]::DarkGoldenrod }
-		[void]$ui.Issues.Items.Add($it)
+		$r = $ui.Issues.Rows.Add($(if ($i.Severity -eq 'Error') { 'Fehler' } else { 'Hinweis' }), $i.Parameter, $i.Message)
+		$ui.Issues.Rows[$r].DefaultCellStyle.ForeColor = if ($i.Severity -eq 'Error') { $script:sobColors.Critical } else { $script:sobColors.Warning }
 	}
-	$ui.Issues.EndUpdate()
+	$ui.Issues.ClearSelection()
 	$errs = @($issues | Where-Object Severity -eq 'Error').Count
 	$warns = $issues.Count - $errs
 	if ($errs) {
 		$ui.Valid.Text = "$errs Fehler, $warns Hinweis(e)"
-		$ui.Valid.ForeColor = [System.Drawing.Color]::Firebrick
+		$ui.Valid.ForeColor = $script:sobColors.Critical
 	} else {
 		$ui.Valid.Text = if ($warns) { "gueltig, $warns Hinweis(e)" } else { 'gueltig' }
-		$ui.Valid.ForeColor = [System.Drawing.Color]::DarkGreen
+		$ui.Valid.ForeColor = $script:sobColors.Ok
 	}
 
 	# Befehl
 	try {
 		$a = Get-sobCommandArgs
-		$ui.Output.Text = New-sqmOlaBackupCommand -Parameter $values -Format (Get-sobFormat) @a
-		$ui.Output.ForeColor = [System.Drawing.SystemColors]::WindowText
+		$fmt = Get-sobFormat
+		$ui.Output.ForeColor = $script:sobColors.Text
+		$ui.Output.Text = New-sqmOlaBackupCommand -Parameter $values -Format $fmt @a
+		Set-sobSyntaxColor $ui.Output -Language $(if ($fmt -eq 'PowerShell') { 'PowerShell' } else { 'Sql' })
 	} catch {
+		$ui.Output.ForeColor = $script:sobColors.Critical
 		$ui.Output.Text = "-- Befehl kann nicht erzeugt werden:`r`n-- $($_.Exception.Message)"
-		$ui.Output.ForeColor = [System.Drawing.Color]::Firebrick
 	}
+}
+
+function Show-sobOutTab([int]$Index) {
+	$ui = $script:sobUi
+	$ui.OutIndex = $Index
+	$ui.Output.Visible = $Index -eq 0
+	$ui.DryRun.Visible = $Index -eq 1
+	for ($i = 0; $i -lt $ui.OutButtons.Count; $i++) {
+		$b = $ui.OutButtons[$i]
+		$b.BackColor = if ($i -eq $Index) { $script:sobColors.Accent } else { $script:sobColors.Surface }
+		$b.FlatAppearance.BorderColor = if ($i -eq $Index) { $script:sobColors.Accent } else { $script:sobColors.Border }
+	}
+}
+
+function Show-sobGroup([string]$Group) {
+	foreach ($g in @($script:sobUi.Pages.Keys)) { $script:sobUi.Pages[$g].Visible = ($g -eq $Group) }
+}
+
+function Invoke-sobDrawNav($List, $e) {
+	if ($e.Index -lt 0) { return }
+	$c = $script:sobColors
+	$name = [string]$List.Items[$e.Index]
+	$sel = ($e.State -band [System.Windows.Forms.DrawItemState]::Selected) -ne 0
+	$g = $e.Graphics
+	$back = New-Object System.Drawing.SolidBrush($(if ($sel) { $c.Selection } else { $c.Bg }))
+	$g.FillRectangle($back, $e.Bounds); $back.Dispose()
+	if ($sel) {
+		$bar = New-Object System.Drawing.SolidBrush($c.Accent)
+		$g.FillRectangle($bar, $e.Bounds.X, $e.Bounds.Y, 3, $e.Bounds.Height); $bar.Dispose()
+	}
+	$r = New-Object System.Drawing.Rectangle(($e.Bounds.X + 12), $e.Bounds.Y, ($e.Bounds.Width - 50), $e.Bounds.Height)
+	$flags = [System.Windows.Forms.TextFormatFlags]::VerticalCenter -bor [System.Windows.Forms.TextFormatFlags]::Left -bor [System.Windows.Forms.TextFormatFlags]::EndEllipsis -bor [System.Windows.Forms.TextFormatFlags]::NoPrefix
+	[System.Windows.Forms.TextRenderer]::DrawText($g, $name, $List.Font, $r, $c.Text, $flags)
+	$n = [int]$script:sobUi.GroupCount[$name]
+	if ($n) {
+		$badge = New-Object System.Drawing.Rectangle(($e.Bounds.Right - 36), ($e.Bounds.Y + 7), 26, ($e.Bounds.Height - 14))
+		$bb = New-Object System.Drawing.SolidBrush($c.Accent)
+		$g.FillRectangle($bb, $badge); $bb.Dispose()
+		[System.Windows.Forms.TextRenderer]::DrawText($g, [string]$n, $List.Font, $badge, [System.Drawing.Color]::White,
+			[System.Windows.Forms.TextFormatFlags]::HorizontalCenter -bor [System.Windows.Forms.TextFormatFlags]::VerticalCenter)
+	}
+}
+
+function Set-sobServerOutputColor {
+	$box = $script:sobUi.DryRun
+	$box.ForeColor = $script:sobColors.Text
+	$box.SelectAll(); $box.SelectionColor = $script:sobColors.Text
+	foreach ($m in [regex]::Matches($box.Text, '(?m)^--[^\n]*')) { $box.Select($m.Index, $m.Length); $box.SelectionColor = $script:sobColors.SynComment }
+	foreach ($m in [regex]::Matches($box.Text, '(?m)^(BACKUP|RESTORE|EXECUTE|DELETE|xp_)[^\n]*', 'IgnoreCase')) { $box.Select($m.Index, $m.Length); $box.SelectionColor = $script:sobColors.SynKeyword }
+	foreach ($m in [regex]::Matches($box.Text, '(?m)^Msg [^\n]*')) { $box.Select($m.Index, $m.Length); $box.SelectionColor = $script:sobColors.Critical }
+	$box.Select(0, 0)
 }
 
 function Show-sobHelp([string]$Name) {
@@ -591,7 +676,7 @@ function Select-sobField([string]$Name) {
 	$ui = $script:sobUi
 	$f = $ui.Fields[$Name]
 	if (-not $f) { return }
-	$ui.ParamTabs.SelectedTab = $ui.Tabs[$f.Def.Group]
+	$ui.Nav.SelectedItem = $f.Def.Group
 	[void]$f.Control.Focus()
 	Show-sobHelp $Name
 }
@@ -599,12 +684,12 @@ function Select-sobField([string]$Name) {
 function Set-sobStatus([string]$Text, [switch]$IsError) {
 	# Aktionsmeldungen (Vorlage, Laden, Speichern, Kopieren) - die Verbindungszeile bleibt stehen
 	$script:sobUi.Message.Text = $Text
-	$script:sobUi.Message.ForeColor = if ($IsError) { [System.Drawing.Color]::Firebrick } else { [System.Drawing.Color]::DarkGreen }
+	$script:sobUi.Message.ForeColor = if ($IsError) { $script:sobColors.Critical } else { $script:sobColors.Ok }
 }
 
 function Set-sobConnStatus([string]$Text, [switch]$IsError) {
 	$script:sobUi.Status.Text = $Text
-	$script:sobUi.Status.ForeColor = if ($IsError) { [System.Drawing.Color]::Firebrick } else { [System.Drawing.Color]::DarkGreen }
+	$script:sobUi.Status.ForeColor = if ($IsError) { $script:sobColors.Critical } else { $script:sobColors.Ok }
 }
 
 # ===========================================================================================
@@ -645,7 +730,7 @@ function Connect-sobServer {
 		Set-sobConnStatus ("{0} - SQL {1} {2} - {3}{4}" -f $info.Server, $info.Version, $info.Edition, $ola, $log) -IsError:(-not $info.OlaVersion)
 		if ($info.OlaVersion -and $info.OlaVersion.Substring(0, 10) -lt $script:sobOlaVersion) {
 			$ui.Status.Text += " (aelter als $script:sobOlaVersion - neuere Parameter evtl. unbekannt)"
-			$ui.Status.ForeColor = [System.Drawing.Color]::DarkGoldenrod
+			$ui.Status.ForeColor = $script:sobColors.Warning
 		}
 		$auth = if ($ui.Auth.SelectedIndex -eq 1) { 'SQL' } else { 'Windows' }
 		Save-sobConfig -Server $ui.Server.Text.Trim() -Auth $auth -Login $ui.Login.Text
@@ -716,6 +801,7 @@ function Show-sobDatabasePicker([string]$Name) {
 	$t.Controls.Add($fb, 0, 5); $t.SetColumnSpan($fb, 2)
 	$dlg.Controls.Add($t)
 	$dlg.AcceptButton = $ok; $dlg.CancelButton = $cancel
+	Set-sobTheme $dlg
 
 	if ($dlg.ShowDialog($ui.Form) -eq 'OK') {
 		$parts = @()
@@ -765,6 +851,7 @@ function Show-sobTokenMenu($Button) {
 				[void]$c.Focus()
 			})
 	}
+	Set-sobDarkMenu $menu
 	$menu.Show($Button, (New-Object System.Drawing.Point(0, $Button.Height)))
 }
 
@@ -809,7 +896,7 @@ function Import-sobSettings {
 			if ($j.Job.JobOwner) { $ui.JobOwner.Text = $j.Job.JobOwner }
 			$ui.JobOutput.Checked = [bool]$j.Job.JobOutputFile
 			$ui.Schedule.SelectedIndex = [math]::Max(0, [array]::IndexOf(@('None', 'Daily', 'Weekly', 'Interval'), [string]$j.Job.ScheduleType))
-			if ($j.Job.ScheduleTime) { $ui.Time.Value = [datetime]::Today.Add([timespan]::Parse($j.Job.ScheduleTime)) }
+			if ($j.Job.ScheduleTime) { $ui.Time.Text = [string]$j.Job.ScheduleTime }
 			if ($j.Job.IntervalMinutes) { $ui.Interval.Value = [int]$j.Job.IntervalMinutes }
 			if ($j.Job.ScheduleWeekDays) { foreach ($k in $ui.Days.Keys) { $ui.Days[$k].Checked = $k -in @($j.Job.ScheduleWeekDays) } }
 			if ($j.Job.ProcedureDatabase) { $ui.ProcDb.Text = $j.Job.ProcedureDatabase }
@@ -844,12 +931,12 @@ function Invoke-sobGuiDryRun {
 		$r = Invoke-sobSqlBatch -ConnectionString $ui.Conn -Command $cmd
 		$head = if ($r.Success) { "-- Trockenlauf OK auf $($ui.Info.Server): Ola hat alle Parameter akzeptiert. Es wurde nichts gesichert." } else { "-- Trockenlauf auf $($ui.Info.Server): Ola hat Fehler gemeldet." }
 		$ui.DryRun.Text = $head + "`r`n`r`n" + ($r.Messages -join "`r`n")
-		$ui.DryRun.ForeColor = if ($r.Success) { [System.Drawing.SystemColors]::WindowText } else { [System.Drawing.Color]::Firebrick }
-		$ui.OutTabs.SelectedIndex = 1
+		Set-sobServerOutputColor
+		Show-sobOutTab 1
 	} catch {
 		$ui.DryRun.Text = "-- Trockenlauf nicht moeglich: $($_.Exception.Message)"
-		$ui.DryRun.ForeColor = [System.Drawing.Color]::Firebrick
-		$ui.OutTabs.SelectedIndex = 1
+		Set-sobServerOutputColor
+		Show-sobOutTab 1
 	} finally { $ui.Form.Cursor = 'Default' }
 }
 
@@ -876,7 +963,7 @@ function Invoke-sobGuiCreateJob {
 			if (-not $r.Success) { $ok = $false; break }
 		}
 		$ui.DryRun.Text = $(if ($ok) { "-- Job '$jobName' auf $($ui.Info.Server) angelegt." } else { '-- Job-Anlage fehlgeschlagen:' }) + "`r`n`r`n" + ($all -join "`r`n")
-		$ui.DryRun.ForeColor = if ($ok) { [System.Drawing.SystemColors]::WindowText } else { [System.Drawing.Color]::Firebrick }
-		$ui.OutTabs.SelectedIndex = 1
+		Set-sobServerOutputColor
+		Show-sobOutTab 1
 	} finally { $ui.Form.Cursor = 'Default' }
 }

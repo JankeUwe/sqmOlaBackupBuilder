@@ -27,10 +27,12 @@ Show-sqmOlaBackupGui -SqlInstance SQL01         # connect right away
 
 ## What the GUI does
 
-- **All parameters on 9 tabs**: basics, target and retention, compression and performance,
+- **Visual Studio dark theme** like the other powershelldba.de tools, with VS-style syntax
+  highlighting of the generated command.
+- **All parameters in 9 categories** (navigation list like the Visual Studio options dialog): basics, target and retention, compression and performance,
   encryption, conditions, file names and directories, options, third-party software, execution.
   Fields left at "(Standard)" or empty are not written, so the procedure default applies.
-  Set parameters are shown in bold, each tab shows how many are set.
+  Set parameters are shown in bold, each category shows how many are set.
 - **Help** for the focused field below the tabs, plus tooltips.
 - **Pickers**: database / availability group selection with keywords, include and exclude
   lists (after connecting), folder picker, token menu for `@DirectoryStructure` and `@FileName`.

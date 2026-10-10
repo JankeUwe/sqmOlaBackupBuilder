@@ -10,6 +10,10 @@ $script:sobConfigPath    = Join-Path $env:APPDATA 'sqmOlaBackupBuilder\config.js
 # Zustand der (einen) offenen GUI-Instanz - Event-Handler laufen im Modul-Kontext
 $script:sobUi            = $null
 
+# Farbpalette (Private\sobTheme.ps1) braucht die Typen schon beim Laden
+Add-Type -AssemblyName System.Drawing
+Add-Type -AssemblyName System.Windows.Forms
+
 $PublicPath  = Join-Path $PSScriptRoot 'Public'
 $PrivatePath = Join-Path $PSScriptRoot 'Private'
 

@@ -30,7 +30,7 @@
 		[string]$JobOwner = 'sa',
 		[switch]$JobOutputFile,
 		[ValidateSet('None', 'Daily', 'Weekly', 'Interval')][string]$ScheduleType = 'None',
-		[ValidatePattern('^\d{1,2}:\d{2}$')][string]$ScheduleTime = '00:00',
+		[ValidatePattern('^([01]?\d|2[0-3]):[0-5]\d$')][string]$ScheduleTime = '00:00',
 		[ValidateSet('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday')][string[]]$ScheduleWeekDays = @('Sunday'),
 		[ValidateRange(1, 1440)][int]$IntervalMinutes = 15
 	)

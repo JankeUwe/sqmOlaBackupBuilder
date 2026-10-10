@@ -4,8 +4,9 @@
 
 ### Erste Version
 
-- WinForms-GUI `Show-sqmOlaBackupGui`: alle 75 Parameter von `dbo.DatabaseBackup`
-  (Ola-Version 2026-06-29) auf 9 Reitern, Hilfetext und Tooltip je Feld, gesetzte Parameter fett
+- WinForms-GUI `Show-sqmOlaBackupGui` im Visual-Studio-Dark-Design der uebrigen Werkzeuge
+  (dunkle Titelleiste, Syntaxfaerbung im VS-Stil): alle 75 Parameter von `dbo.DatabaseBackup`
+  (Ola-Version 2026-06-29) in 9 Kategorien mit Navigationsliste wie im VS-Optionen-Dialog, Hilfetext und Tooltip je Feld, gesetzte Parameter fett
   mit Zaehler pro Reiter. Nur ausdruecklich gesetzte Parameter landen im Befehl.
 - Auswahldialoge fuer `@Databases` / `@AvailabilityGroups` (Schluesselwoerter, Ein- und
   Ausschlussliste, Muster), Ordnerauswahl, Token-Menue fuer Verzeichnis- und Dateinamensschema.

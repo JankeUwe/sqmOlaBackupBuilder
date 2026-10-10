@@ -32,7 +32,8 @@ Module. Fuer die PowerShell-Ausgabe (`Invoke-DbaQuery`) wird auf dem Zielsystem 
    2026-06-29, erscheint ein Hinweis, weil neuere Parameter dort unbekannt sind.
 2. **Werkzeugleiste**: Vorlage, Datenbank und Schema der Prozedur (Standard `master` / `dbo`),
    Zuruecksetzen, Einstellungen laden/speichern.
-3. **Links: Parameter-Reiter** mit allen Feldern, darunter die Hilfe zum gerade aktiven Feld.
+3. **Links: Kategorienliste** (wie im Optionen-Dialog von Visual Studio, die Zahl zeigt die gesetzten
+   Parameter), daneben die Felder der Kategorie, darunter die Hilfe zum gerade aktiven Feld.
 4. **Rechts: Ausgabeformat, Job-Optionen, Befehl, Aktionen und Pruefergebnis.**
 
 ### Felder
@@ -41,7 +42,9 @@ Module. Fuer die PowerShell-Ausgabe (`Invoke-DbaQuery`) wird auf dem Zielsystem 
   geschrieben und Olas Standardwert gilt.
 - Textfelder leer lassen = Standardwert. Der graue Platzhaltertext zeigt den Standard bzw. das
   erwartete Format.
-- Gesetzte Parameter erscheinen fett und blau, der Reiter zeigt ihre Anzahl, z.B. `Grundlagen (4)`.
+- Gesetzte Parameter erscheinen fett und blau, die Kategorie zeigt ihre Anzahl.
+- Die Oberflaeche nutzt das Visual-Studio-Dark-Farbschema der uebrigen Werkzeuge; der erzeugte
+  Befehl wird wie im SSMS-/VS-Dark-Theme eingefaerbt.
 - Ein Klick auf den Parameternamen zeigt die Hilfe und setzt den Cursor ins Feld.
 
 ### Hilfsdialoge
@@ -114,7 +117,7 @@ das Skript mit einer Meldung ab und aendert nichts.
 
 - **Trockenlauf** fuehrt den Befehl mit `@Execute = 'N'` auf dem verbundenen Server aus. Ola
   prueft dabei alle Parameter und gibt die BACKUP-, VERIFY- und Cleanup-Befehle nur aus. Die
-  Ausgabe erscheint im Reiter "Trockenlauf / Server-Ausgabe"; Fehler sind rot.
+  Ausgabe erscheint unter "Trockenlauf / Server-Ausgabe"; Fehler sind rot.
 - **Job anlegen...** (nur im Format SQL-Agent-Job) legt den Job nach Rueckfrage direkt an.
   Bei Fehlern in der Pruefliste wird das verweigert.
 

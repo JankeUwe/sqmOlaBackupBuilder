@@ -122,7 +122,11 @@ try {
 		Assert-That ($ui.Valid.Text -like 'gueltig*') "Vorlage gueltig ($($ui.Valid.Text))"
 		Set-sobFieldValue $ui.Fields['Init'] 'Y'
 		Assert-That ($ui.Valid.Text -like '*Fehler*') 'Fehler wird live angezeigt'
-		Assert-That ($ui.Tabs['Optionen'].Text -eq 'Optionen (1)') 'Reiter zaehlt gesetzte Parameter'
+		Assert-That ($ui.Issues.Rows.Count -ge 1 -and $ui.Issues.Rows[0].Cells[1].Value -eq 'Init') 'Pruefliste zeigt den Fehler'
+		Select-sobField 'Init'
+		Assert-That ($ui.Pages['Optionen'].Visible -and -not $ui.Pages['Grundlagen'].Visible) 'Sprung zum Feld zeigt die Kategorie'
+		Assert-That ($ui.Form.BackColor.ToArgb() -eq $script:sobColors.Bg.ToArgb() -and $ui.Output.BackColor.ToArgb() -eq $script:sobColors.Editor.ToArgb()) 'dunkles Farbschema aktiv'
+		Assert-That ($ui.GroupCount['Optionen'] -eq 1) 'Kategorie zaehlt gesetzte Parameter'
 		$ui.Formats['AgentJob'].Checked = $true
 		Assert-That ($ui.JobBox.Visible -and $ui.Output.Text -match 'sp_add_job') 'Agent-Job-Format'
 		Set-sobValues @{}
