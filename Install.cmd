@@ -3,19 +3,16 @@
 :: Stages Install.ps1 locally (strips Mark-of-the-Web) and runs it from there,
 :: so it works even when a GPO MachinePolicy (e.g. RemoteSigned) blocks scripts
 :: launched directly from a remote/UNC share (\\tsclient\..., cross-domain share).
-:: Automatically re-launches elevated (UAC) when AllUsers scope is requested.
+:: Installs ALWAYS for all users; re-launches elevated (UAC) when not running as admin.
 ::
 :: Usage:
-::   Install.cmd                   -> auto-detect: AllUsers if Admin, CurrentUser otherwise
-::   Install.cmd AllUsers          -> installs system-wide (auto-elevates via UAC if needed)
-::   Install.cmd CurrentUser       -> installs for current user only (no elevation needed)
-::   Install.cmd AllUsers "D:\Modules\sqmOlaBackupBuilder"  -> system-wide, custom path
+::   Install.cmd                              -> system-wide (auto-elevates via UAC)
+::   Install.cmd "D:\Modules\sqmOlaBackupBuilder"   -> system-wide, custom path
 
 setlocal EnableDelayedExpansion
 
 set "SCRIPT_DIR=%~dp0"
-set "SCOPE=%~1"
-set "DESTINATION=%~2"
+set "DESTINATION=%~1"
 
 :: ---------------------------------------------------------------
 :: Pruefen ob Script bereits als Administrator laeuft
@@ -24,32 +21,23 @@ net session >nul 2>&1
 set "IS_ADMIN=%errorlevel%"
 
 :: ---------------------------------------------------------------
-:: AllUsers (oder kein Scope) ohne Admin -> UAC-Elevation
-:: Ausnahme: CurrentUser braucht keine Elevation
+:: Ohne Admin -> UAC-Elevation (Installation erfolgt immer fuer alle Benutzer)
 :: ---------------------------------------------------------------
-if /i not "%SCOPE%"=="CurrentUser" (
-    if "%IS_ADMIN%" neq "0" (
-        echo.
-        echo  sqmOlaBackupBuilder - Elevation erforderlich
-        echo  ============================================================
-        echo  AllUsers-Installation benoetigt Administratorrechte.
-        echo  Starte UAC-Abfrage ...
-        echo.
-
-        if "%DESTINATION%"=="" (
-            if "%SCOPE%"=="" (
-                powershell.exe -NoProfile -ExecutionPolicy Bypass -Command ^
-                    "Start-Process cmd.exe -ArgumentList '/c ""%~f0""' -Verb RunAs"
-            ) else (
-                powershell.exe -NoProfile -ExecutionPolicy Bypass -Command ^
-                    "Start-Process cmd.exe -ArgumentList '/c ""%~f0"" %SCOPE%' -Verb RunAs"
-            )
-        ) else (
-            powershell.exe -NoProfile -ExecutionPolicy Bypass -Command ^
-                "Start-Process cmd.exe -ArgumentList '/c ""%~f0"" %SCOPE% ""%DESTINATION%""' -Verb RunAs"
-        )
-        exit /b 0
+if "%IS_ADMIN%" neq "0" (
+    echo.
+    echo  sqmOlaBackupBuilder - Elevation erforderlich
+    echo  ============================================================
+    echo  Die Installation erfolgt fuer alle Benutzer und benoetigt Administratorrechte.
+    echo  Starte UAC-Abfrage ...
+    echo.
+    if "%DESTINATION%"=="" (
+        powershell.exe -NoProfile -ExecutionPolicy Bypass -Command ^
+            "Start-Process cmd.exe -ArgumentList '/c ""%~f0""' -Verb RunAs"
+    ) else (
+        powershell.exe -NoProfile -ExecutionPolicy Bypass -Command ^
+            "Start-Process cmd.exe -ArgumentList '/c ""%~f0"" ""%DESTINATION%""' -Verb RunAs"
     )
+    exit /b 0
 )
 
 :: ---------------------------------------------------------------
@@ -90,19 +78,15 @@ goto :EOF
 :: ===============================================================
 :: Subroutine: Install.ps1 mit den passenden Argumenten starten.
 ::   %~1 = Pfad zu Install.ps1
-::   %~2 %~3 = optionale Zusatzargumente (z.B. -Source "<pfad>")
+::   %~2 %~3 = Zusatzargumente (-Source "<pfad>")
 :: ===============================================================
 :RUN_INSTALL
 set "PS1=%~1"
 :: %2 %3 OHNE Tilde, damit die Quotes um den -Source-Pfad erhalten bleiben
 set "EXTRA=%2 %3"
 if "%DESTINATION%"=="" (
-    if "%SCOPE%"=="" (
-        powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%PS1%" %EXTRA%
-    ) else (
-        powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%PS1%" -Scope "%SCOPE%" %EXTRA%
-    )
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%PS1%" %EXTRA%
 ) else (
-    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%PS1%" -Scope "%SCOPE%" -Destination "%DESTINATION%" %EXTRA%
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%PS1%" -Destination "%DESTINATION%" %EXTRA%
 )
 goto :EOF

@@ -1,6 +1,6 @@
 # sqmOlaBackupBuilder - Handbuch
 
-Stand: 2026-10-10, sqmOlaBackupBuilder 0.1.0.0, passend zu Ola Hallengrens Maintenance Solution 2026-06-29.
+Stand: 2026-11-03, sqmOlaBackupBuilder 0.1.1.0, passend zu Ola Hallengrens Maintenance Solution 2026-06-29.
 
 ## 1. Zweck
 
@@ -17,7 +17,7 @@ oder kompletten Agent-Job aus.
 | Weg | Befehl |
 |---|---|
 | Ohne Installation | `Start-sqmOlaBackupBuilder.cmd` im Modulordner doppelklicken |
-| Installation | `Install.cmd` (AllUsers mit UAC) oder `Install.cmd CurrentUser` |
+| Installation | `Install.cmd` (immer fuer alle Benutzer, fordert UAC an; legt den Startmenue-Eintrag `sqmOlaBackupBuilder` an) |
 | Nach Installation | `Show-sqmOlaBackupGui` bzw. `Show-sqmOlaBackupGui -SqlInstance SQL01` |
 
 Voraussetzungen: Windows PowerShell 5.1 oder PowerShell 7, .NET Framework 4.5. Keine weiteren

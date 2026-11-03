@@ -24,7 +24,7 @@ Works in Windows PowerShell 5.1 and PowerShell 7.
 
 ```powershell
 .\Start-sqmOlaBackupBuilder.cmd                 # straight from the folder, no install
-Show-sqmOlaBackupGui                            # after Install.cmd
+Show-sqmOlaBackupGui                            # after Install.cmd (also adds a Start menu entry, always for all users, asks for UAC)
 Show-sqmOlaBackupGui -SqlInstance SQL01         # connect right away
 ```
 
