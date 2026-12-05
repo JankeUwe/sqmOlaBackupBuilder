@@ -1,14 +1,18 @@
 ﻿function Show-sqmOlaBackupGui {
 	<#
 	.SYNOPSIS
-		Startet die WinForms-Oberflaeche zum Zusammenklicken von Ola Hallengrens DatabaseBackup.
+		Starts the WinForms GUI to build calls of Ola Hallengren's DatabaseBackup.
 	.DESCRIPTION
-		Alle Parameter von dbo.DatabaseBackup (Ola-Version 2026-06-29) auf Reitern, mit Hilfe zu jedem
-		Feld, Vorlagen, Live-Pruefung gegen Olas Regeln und sofortiger Ausgabe als T-SQL, sqlcmd,
-		PowerShell oder kompletter SQL-Agent-Job. Optional mit Server verbinden: Datenbankliste,
-		Zertifikate, Credentials, Trockenlauf mit @Execute = 'N' und Job-Anlage.
+		All parameters of dbo.DatabaseBackup (Ola version 2026-06-29) in categories, with help for every
+		field, templates, live validation against Ola's rules and instant output as T-SQL, sqlcmd,
+		PowerShell or a complete SQL Agent job. Optionally connect to a server: database list,
+		certificates, credentials, dry run with @Execute = 'N' and job creation.
+	.PARAMETER SqlInstance
+		Server to connect to right after the start.
+	.PARAMETER SqlCredential
+		SQL login for the connection; without it Windows authentication is used.
 	.PARAMETER PassThru
-		Formular nur aufbauen, nicht-modal anzeigen und zurueckgeben (fuer automatisierte Tests).
+		Only build the form, show it modeless and return it (for automated tests).
 	.EXAMPLE
 		Show-sqmOlaBackupGui
 	.EXAMPLE

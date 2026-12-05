@@ -4,7 +4,7 @@
 	===========================================================================
 #>
 
-$script:sobModuleVersion = '0.1.0.0'
+$script:sobModuleVersion = '0.1.2.0'
 # Letzte Verbindungsangaben der GUI (ohne Passwort)
 $script:sobConfigPath    = Join-Path $env:APPDATA 'sqmOlaBackupBuilder\config.json'
 # Zustand der (einen) offenen GUI-Instanz - Event-Handler laufen im Modul-Kontext

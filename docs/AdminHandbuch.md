@@ -1,6 +1,6 @@
 # sqmOlaBackupBuilder - Handbuch
 
-Stand: 2026-11-03, sqmOlaBackupBuilder 0.1.1.0, passend zu Ola Hallengrens Maintenance Solution 2026-06-29.
+Stand: 2026-12-05, sqmOlaBackupBuilder 0.1.2.0, passend zu Ola Hallengrens Maintenance Solution 2026-06-29.
 
 ## 1. Zweck
 
@@ -11,6 +11,9 @@ auf, wenn der Agent-Job nachts mit "The value for the parameter ... is not suppo
 Der sqmOlaBackupBuilder baut den Aufruf per Mausklick zusammen, erklaert jedes Feld, prueft die
 Kombination sofort gegen Olas Regeln und gibt den fertigen Befehl als T-SQL, sqlcmd, PowerShell
 oder kompletten Agent-Job aus.
+
+Die Oberflaeche ist durchgehend englisch (en-US). Dieses Handbuch zitiert die Beschriftungen
+so, wie sie im Programm stehen.
 
 ## 2. Start und Installation
 
@@ -25,25 +28,33 @@ Module. Fuer die PowerShell-Ausgabe (`Invoke-DbaQuery`) wird auf dem Zielsystem 
 
 ## 3. Aufbau der Oberflaeche
 
-![sqmOlaBackupBuilder: Kategorienliste, Felder, Agent-Job-Ausgabe mit Syntaxfaerbung](sqmOlaBackupBuilder-gui.png)
+![sqmOlaBackupBuilder: Kategorienliste, Felder, Ausgabe als SQL Agent job mit Syntaxfaerbung](sqmOlaBackupBuilder-gui.png)
 
-1. **Verbindung** (optional): Server, Windows- oder SQL-Authentifizierung, TrustServerCertificate.
+1. **Connection** (optional): `Server`, `Windows Authentication` oder `SQL Server Authentication`
+   (dann `Login` und `Password`), `TrustServerCertificate`, Knopf **Connect**.
    Die letzten zehn Server und der Login (nie das Passwort) werden in
    `%APPDATA%\sqmOlaBackupBuilder\config.json` gemerkt. Nach dem Verbinden zeigt die Statuszeile
    SQL-Version, Edition und die installierte Ola-Version. Ist die Ola-Version aelter als
-   2026-06-29, erscheint ein Hinweis, weil neuere Parameter dort unbekannt sind.
-2. **Werkzeugleiste**: Vorlage, Datenbank und Schema der Prozedur (Standard `master` / `dbo`),
-   Zuruecksetzen, Einstellungen laden/speichern.
+   2026-06-29, erscheint der Zusatz "older than 2026-06-29 - newer parameters may be unknown".
+   Fehlt die Prozedur, steht dort "DatabaseBackup NOT found in [master]". Ist die Zeile zu lang
+   fuer das Fenster, wird sie mit "..." gekuerzt; der volle Text erscheint als Tooltip.
+2. **Werkzeugleiste**: `Template` (Vorlage), `Procedure in database` und `Schema` der Prozedur
+   (Standard `master` / `dbo`), **Reset all**, **Load...** / **Save...** fuer die Einstellungen,
+   dahinter die Anzahl gesetzter Parameter (`... parameter(s) set`) und die letzte Meldung.
 3. **Links: Kategorienliste** (wie im Optionen-Dialog von Visual Studio, die Zahl zeigt die gesetzten
-   Parameter), daneben die Felder der Kategorie, darunter die Hilfe zum gerade aktiven Feld.
-4. **Rechts: Ausgabeformat, Job-Optionen, Befehl, Aktionen und Pruefergebnis.**
+   Parameter): `Basics`, `Destination & Retention`, `Compression & Performance`, `Encryption`,
+   `Conditions & Selection`, `File Names & Directories`, `Options`, `Third-Party Software`,
+   `Execution`. Daneben die Felder der Kategorie, darunter die Hilfe zum gerade aktiven Feld.
+4. **Rechts: Ausgabeformat, Job-Optionen, Befehl, Aktionen und Pruefergebnis.** Die Ausgabe hat
+   zwei Ansichten: **Command** (der erzeugte Befehl) und **Dry run / server output**. Darunter
+   **Copy**, **Save as...**, **Dry run** und (nur im Format `SQL Agent job`) **Create job...**.
 
 ### Felder
 
-- Auswahllisten beginnen mit `(Standard)` bzw. `(Standard) N`: dann wird der Parameter nicht
+- Auswahllisten beginnen mit `(default)` bzw. `(default) N`: dann wird der Parameter nicht
   geschrieben und Olas Standardwert gilt.
-- Textfelder leer lassen = Standardwert. Der graue Platzhaltertext zeigt den Standard bzw. das
-  erwartete Format.
+- Textfelder leer lassen = Standardwert. Der graue Platzhaltertext zeigt den Standard
+  (`default: ...`) bzw. das erwartete Format (`hours`, `number`, `yyyy-MM-dd HH:mm`).
 - Gesetzte Parameter erscheinen fett und blau, die Kategorie zeigt ihre Anzahl.
 - Die Oberflaeche nutzt das Visual-Studio-Dark-Farbschema der uebrigen Werkzeuge; der erzeugte
   Befehl wird wie im SSMS-/VS-Dark-Theme eingefaerbt.
@@ -51,36 +62,40 @@ Module. Fuer die PowerShell-Ausgabe (`Invoke-DbaQuery`) wird auf dem Zielsystem 
 
 ### Hilfsdialoge
 
-- **Auswahl...** bei `@Databases`: Schluesselwoerter (SYSTEM_DATABASES, USER_DATABASES,
-  ALL_DATABASES, AVAILABILITY_GROUP_DATABASES), einzelne Datenbanken einschliessen oder
-  ausschliessen (Liste erst nach dem Verbinden), weitere Muster mit `%` oder `-`.
-  Bei `@AvailabilityGroups` entsprechend mit ALL_AVAILABILITY_GROUPS.
-- **Ordner...** bei `@Directory` / `@MirrorDirectory`. Mit gedrueckter Umschalttaste wird das
+- **Select...** bei `@Databases` oeffnet den Dialog `Select databases`: `Keywords`
+  (SYSTEM_DATABASES, USER_DATABASES, ALL_DATABASES, AVAILABILITY_GROUP_DATABASES), einzelne
+  Datenbanken unter `Include` einschliessen oder unter `Exclude (-name)` ausschliessen (Listen erst
+  nach dem Verbinden), `More patterns (%, -pattern)` fuer weitere Muster. **Apply** uebernimmt,
+  **Cancel** verwirft. Bei `@AvailabilityGroups` entsprechend `Select availability groups` mit
+  ALL_AVAILABILITY_GROUPS.
+- **Folder...** bei `@Directory` / `@MirrorDirectory`. Mit gedrueckter Umschalttaste wird das
   Verzeichnis an die vorhandenen angehaengt (Striping ueber mehrere Ziele). Der Pfad muss aus Sicht
   des SQL-Server-Dienstkontos gueltig sein, nicht aus Sicht des eigenen PCs.
-- **Tokens...** bei Verzeichnis- und Dateinamensschema: Olas Standard zum Bearbeiten uebernehmen
-  oder ein Token an der Cursorposition einfuegen.
+- **Tokens...** bei Verzeichnis- und Dateinamensschema: `Insert Ola default for editing` uebernimmt
+  Olas Standard, die Token-Eintraege fuegen ein Token an der Cursorposition ein.
 
 ## 4. Vorlagen
 
 | Vorlage | Inhalt |
 |---|---|
-| Benutzer-DBs - FULL | USER_DATABASES, FULL, Verify, Checksum, Compress, CleanupTime 168, LogToTable; Zeitplan taeglich |
-| Benutzer-DBs - DIFF | wie FULL, DIFF mit ChangeBackupType = Y |
-| Benutzer-DBs - LOG | LOG mit ChangeBackupType = Y; Zeitplan alle 15 Minuten |
-| System-DBs - FULL | SYSTEM_DATABASES, FULL |
-| Ad-hoc COPY_ONLY | FULL COPY_ONLY ohne Cleanup, Datenbank selbst waehlen |
-| Grosse DB - Striping & Tuning | 4 Dateien, BufferCount 50, MaxTransferSize 4 MB |
-| Trockenlauf | Execute = N |
+| User DBs - FULL (daily) | USER_DATABASES, FULL, Verify, Checksum, Compress, CleanupTime 168, LogToTable; Zeitplan `daily` |
+| User DBs - DIFF | wie FULL, DIFF mit ChangeBackupType = Y |
+| User DBs - LOG (every 15 min) | LOG mit ChangeBackupType = Y; Zeitplan `interval` alle 15 Minuten |
+| System DBs - FULL | SYSTEM_DATABASES, FULL |
+| Ad-hoc COPY_ONLY (single DB) | FULL COPY_ONLY ohne Cleanup, Datenbank selbst waehlen |
+| Large DB - striping & tuning | 4 Dateien, BufferCount 50, MaxTransferSize 4 MB |
+| Dry run (output only) | Execute = N |
 
 Eine Vorlage ersetzt alle Parameter, behaelt aber ein bereits eingetragenes Ziel
-(`@Directory`, `@URL`, `@Credential`, `@MirrorDirectory`).
+(`@Directory`, `@URL`, `@Credential`, `@MirrorDirectory`). Die Statuszeile meldet
+`Template '...' loaded.`
 
 ## 5. Pruefung
 
-Die Liste unten rechts zeigt **Fehler** (Ola wuerde den Aufruf ablehnen) und **Hinweise**
-(zulaessig, aber vermutlich nicht gewollt, z.B. keine CleanupTime oder LogToTable = N).
-Doppelklick auf eine Zeile springt zum Feld.
+Die Liste unten rechts (Spalten `Type`, `Parameter`, `Message`) zeigt **Error** (Ola wuerde den
+Aufruf ablehnen) und **Warning** (zulaessig, aber vermutlich nicht gewollt, z.B. keine CleanupTime
+oder LogToTable = N). Neben den Knoepfen steht die Zusammenfassung, z.B. `valid`,
+`valid, 1 warning(s)` oder `2 error(s), 1 warning(s)`. Doppelklick auf eine Zeile springt zum Feld.
 
 Offline geprueft wird alles, was nicht vom Server abhaengt, unter anderem:
 
@@ -109,24 +124,32 @@ Zertifikate, Credentials, installierte Drittanbieter-Software) prueft der **Troc
 | T-SQL | `EXECUTE [master].[dbo].[DatabaseBackup] ...`, ausgerichtet, ein Parameter pro Zeile |
 | sqlcmd (CmdExec) | einzeilig wie in Olas Jobs; ohne Verbindung mit Agent-Token `$(ESCAPE_SQUOTE(SRVR))` |
 | PowerShell (dbatools) | `Invoke-DbaQuery ... -QueryTimeout 0 -MessagesToOutput -EnableException` |
-| SQL-Agent-Job | komplettes Skript: Kategorie, Besitzer, T-SQL-Schritt, optional Ausgabedatei und Zeitplan |
+| SQL Agent job | komplettes Skript: Kategorie, Besitzer, T-SQL-Schritt, optional Ausgabedatei und Zeitplan |
+
+Im Format `SQL Agent job` erscheint der Rahmen `SQL Agent job` mit `Name` (leer = automatisch
+`DatabaseBackup - <Auswahl> - <Typ>`), `Category`, `Owner`, `Schedule` (`no schedule`, `daily`,
+`weekly` mit Wochentagen `Mo` bis `Su`, `interval` mit `every ... min. from`), der Uhrzeit hinter
+`at` und `Output file (SQLLOGDIR)`.
 
 Das Job-Skript im normalen Abfragemodus von SSMS ausfuehren, nicht im SQLCMD-Modus, sonst ersetzt
 der Client die `$(ESCAPE_SQUOTE(...))`-Tokens der Ausgabedatei. Existiert der Job schon, bricht
-das Skript mit einer Meldung ab und aendert nichts.
+das Skript mit der Meldung `Job "..." already exists - nothing created.` ab und aendert nichts.
 
 ## 7. Trockenlauf und Job-Anlage
 
-- **Trockenlauf** fuehrt den Befehl mit `@Execute = 'N'` auf dem verbundenen Server aus. Ola
+- **Dry run** fuehrt den Befehl mit `@Execute = 'N'` auf dem verbundenen Server aus. Ola
   prueft dabei alle Parameter und gibt die BACKUP-, VERIFY- und Cleanup-Befehle nur aus. Die
-  Ausgabe erscheint unter "Trockenlauf / Server-Ausgabe"; Fehler sind rot.
-- **Job anlegen...** (nur im Format SQL-Agent-Job) legt den Job nach Rueckfrage direkt an.
-  Bei Fehlern in der Pruefliste wird das verweigert.
+  Ausgabe erscheint unter **Dry run / server output** und beginnt mit `-- Dry run OK on <Server>`
+  bzw. `-- Dry run on <Server>: Ola reported errors.`; Fehler sind rot.
+- **Create job...** (nur im Format `SQL Agent job`) legt den Job nach der Rueckfrage
+  `Create job '...' on <Server>?` direkt an. Bei Fehlern in der Pruefliste wird das mit
+  `The parameters contain ... error(s) - please fix them first.` verweigert.
 
 ## 8. Einstellungen speichern
 
-**Speichern...** schreibt Parameter, Ausgabeformat und Job-Optionen als JSON. `@EncryptionKey`
-wird bewusst nicht gespeichert. **Laden...** stellt alles wieder her, so lassen sich
+**Save...** schreibt Parameter, Ausgabeformat und Job-Optionen als JSON
+(`sqmOlaBackupBuilder settings (*.json)`). `@EncryptionKey` wird bewusst nicht gespeichert.
+**Load...** stellt alles wieder her, so lassen sich
 Standard-Konfigurationen im Team teilen.
 
 ## 9. Skripting

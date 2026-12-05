@@ -4,7 +4,7 @@
 	sie auch nach Show-sqmOlaBackupGui -PassThru noch korrekt.
 #>
 
-$script:sobStd = '(Standard)'
+$script:sobStd = '(default)'
 
 # ===========================================================================================
 # Konfiguration (letzte Server / Login, nie das Passwort)
@@ -39,13 +39,13 @@ function Save-sobConfig {
 # ===========================================================================================
 function Get-sobPreset {
 	[ordered]@{
-		'Benutzer-DBs - FULL (taeglich)'    = @{ Databases = 'USER_DATABASES'; BackupType = 'FULL'; Verify = 'Y'; Checksum = 'Y'; Compress = 'Y'; CleanupTime = '168'; LogToTable = 'Y' }
-		'Benutzer-DBs - DIFF'               = @{ Databases = 'USER_DATABASES'; BackupType = 'DIFF'; ChangeBackupType = 'Y'; Verify = 'Y'; Checksum = 'Y'; Compress = 'Y'; CleanupTime = '168'; LogToTable = 'Y' }
-		'Benutzer-DBs - LOG (alle 15 Min)'  = @{ Databases = 'USER_DATABASES'; BackupType = 'LOG'; ChangeBackupType = 'Y'; Verify = 'Y'; Checksum = 'Y'; Compress = 'Y'; CleanupTime = '168'; LogToTable = 'Y' }
-		'System-DBs - FULL'                 = @{ Databases = 'SYSTEM_DATABASES'; BackupType = 'FULL'; Verify = 'Y'; Checksum = 'Y'; Compress = 'Y'; CleanupTime = '168'; LogToTable = 'Y' }
-		'Ad-hoc COPY_ONLY (einzelne DB)'    = @{ Databases = ''; BackupType = 'FULL'; CopyOnly = 'Y'; Checksum = 'Y'; Compress = 'Y'; Verify = 'Y'; LogToTable = 'Y' }
-		'Grosse DB - Striping & Tuning'     = @{ Databases = 'USER_DATABASES'; BackupType = 'FULL'; Checksum = 'Y'; Compress = 'Y'; NumberOfFiles = '4'; BufferCount = '50'; MaxTransferSize = '4194304'; CleanupTime = '168'; LogToTable = 'Y' }
-		'Trockenlauf (nur ausgeben)'        = @{ Databases = 'USER_DATABASES'; BackupType = 'FULL'; LogToTable = 'N'; Execute = 'N' }
+		'User DBs - FULL (daily)'          = @{ Databases = 'USER_DATABASES'; BackupType = 'FULL'; Verify = 'Y'; Checksum = 'Y'; Compress = 'Y'; CleanupTime = '168'; LogToTable = 'Y' }
+		'User DBs - DIFF'                  = @{ Databases = 'USER_DATABASES'; BackupType = 'DIFF'; ChangeBackupType = 'Y'; Verify = 'Y'; Checksum = 'Y'; Compress = 'Y'; CleanupTime = '168'; LogToTable = 'Y' }
+		'User DBs - LOG (every 15 min)'    = @{ Databases = 'USER_DATABASES'; BackupType = 'LOG'; ChangeBackupType = 'Y'; Verify = 'Y'; Checksum = 'Y'; Compress = 'Y'; CleanupTime = '168'; LogToTable = 'Y' }
+		'System DBs - FULL'                = @{ Databases = 'SYSTEM_DATABASES'; BackupType = 'FULL'; Verify = 'Y'; Checksum = 'Y'; Compress = 'Y'; CleanupTime = '168'; LogToTable = 'Y' }
+		'Ad-hoc COPY_ONLY (single DB)'     = @{ Databases = ''; BackupType = 'FULL'; CopyOnly = 'Y'; Checksum = 'Y'; Compress = 'Y'; Verify = 'Y'; LogToTable = 'Y' }
+		'Large DB - striping & tuning'     = @{ Databases = 'USER_DATABASES'; BackupType = 'FULL'; Checksum = 'Y'; Compress = 'Y'; NumberOfFiles = '4'; BufferCount = '50'; MaxTransferSize = '4194304'; CleanupTime = '168'; LogToTable = 'Y' }
+		'Dry run (output only)'            = @{ Databases = 'USER_DATABASES'; BackupType = 'FULL'; LogToTable = 'N'; Execute = 'N' }
 	}
 }
 
@@ -116,11 +116,11 @@ function New-sobField {
 
 	$btn = $null
 	switch ($Def.Special) {
-		'Databases' { $btn = New-sobButton 'Auswahl...' 80; $btn.Add_Click({ Show-sobDatabasePicker $this.Tag }) }
-		'Folder' { $btn = New-sobButton 'Ordner...' 80; $btn.Add_Click({ Show-sobFolderPicker $this.Tag }) }
+		'Databases' { $btn = New-sobButton 'Select...' 80; $btn.Add_Click({ Show-sobDatabasePicker $this.Tag }) }
+		'Folder' { $btn = New-sobButton 'Folder...' 80; $btn.Add_Click({ Show-sobFolderPicker $this.Tag }) }
 		'Token' { $btn = New-sobButton 'Tokens...' 80; $btn.Add_Click({ Show-sobTokenMenu $this }) }
 	}
-	if ($Def.Name -eq 'AvailabilityGroups') { $btn = New-sobButton 'Auswahl...' 80; $btn.Add_Click({ Show-sobDatabasePicker $this.Tag }) }
+	if ($Def.Name -eq 'AvailabilityGroups') { $btn = New-sobButton 'Select...' 80; $btn.Add_Click({ Show-sobDatabasePicker $this.Tag }) }
 	if ($btn) { $btn.Tag = $Def.Name; $btn.Height = 24; $btn.Margin = New-Object System.Windows.Forms.Padding(3, 2, 3, 2) }
 
 	$row = $Table.RowCount
@@ -131,7 +131,7 @@ function New-sobField {
 	if ($btn) { $Table.Controls.Add($btn, 2, $row) }
 
 	$tipText = $Def.Help
-	if ($null -ne $Def.Default) { $tipText += "`r`nStandard: $($Def.Default)" }
+	if ($null -ne $Def.Default) { $tipText += "`r`nDefault: $($Def.Default)" }
 	$Tip.SetToolTip($lbl, $tipText)
 	$Tip.SetToolTip($ctl, $tipText)
 	$lbl.Tag = $Def.Name
@@ -152,7 +152,7 @@ function New-sobMainForm {
 	$ui.Tip = $tip
 
 	$form = New-Object System.Windows.Forms.Form
-	$form.Text = "sqmOlaBackupBuilder $script:sobModuleVersion - Ola Hallengren DatabaseBackup zusammenklicken"
+	$form.Text = "sqmOlaBackupBuilder $script:sobModuleVersion - build Ola Hallengren DatabaseBackup calls"
 	$form.Size = New-Object System.Drawing.Size(1440, 920)
 	$form.MinimumSize = New-Object System.Drawing.Size(1100, 700)
 	$form.StartPosition = 'CenterScreen'
@@ -170,26 +170,26 @@ function New-sobMainForm {
 
 	# --- Verbindung ---------------------------------------------------------------------------
 	$gConn = New-Object System.Windows.Forms.GroupBox
-	$gConn.Text = 'Verbindung (optional - fuer Datenbankliste, Zertifikate, Trockenlauf und Job-Anlage)'
+	$gConn.Text = 'Connection (optional - for the database list, certificates, dry run and job creation)'
 	$gConn.Dock = 'Fill'
 	$fConn = New-Object System.Windows.Forms.FlowLayoutPanel
 	$fConn.Dock = 'Fill'
 	$fConn.WrapContents = $false
 	$ui.Server = New-Object System.Windows.Forms.ComboBox; $ui.Server.Width = 220
-	$ui.Auth = New-Object System.Windows.Forms.ComboBox; $ui.Auth.DropDownStyle = 'DropDownList'; $ui.Auth.Width = 150
-	[void]$ui.Auth.Items.AddRange(@('Windows-Authentifizierung', 'SQL-Authentifizierung'))
+	$ui.Auth = New-Object System.Windows.Forms.ComboBox; $ui.Auth.DropDownStyle = 'DropDownList'; $ui.Auth.Width = 165
+	[void]$ui.Auth.Items.AddRange(@('Windows Authentication', 'SQL Server Authentication'))
 	$ui.Login = New-Object System.Windows.Forms.TextBox; $ui.Login.Width = 110
 	$ui.Password = New-Object System.Windows.Forms.TextBox; $ui.Password.Width = 110; $ui.Password.UseSystemPasswordChar = $true
 	foreach ($c in $ui.Server, $ui.Auth, $ui.Login, $ui.Password) { $c.Margin = New-Object System.Windows.Forms.Padding(3, 4, 3, 3) }
 	$ui.Trust = New-Object System.Windows.Forms.CheckBox
 	$ui.Trust.Text = 'TrustServerCertificate'; $ui.Trust.Checked = $true; $ui.Trust.AutoSize = $true
 	$ui.Trust.Margin = New-Object System.Windows.Forms.Padding(8, 6, 3, 3)
-	$ui.Connect = New-sobButton 'Verbinden' 90
-	$ui.Status = New-sobLabel 'nicht verbunden - der Befehl laesst sich trotzdem vollstaendig bauen'
+	$ui.Connect = New-sobButton 'Connect' 90
+	$ui.Status = New-sobLabel 'not connected - the command can still be built completely'
 	$ui.Status.ForeColor = [System.Drawing.Color]::DimGray
 	$fConn.Controls.AddRange(@(
 			(New-sobLabel 'Server:'), $ui.Server, $ui.Auth, (New-sobLabel 'Login:'), $ui.Login,
-			(New-sobLabel 'Passwort:'), $ui.Password, $ui.Trust, $ui.Connect, $ui.Status))
+			(New-sobLabel 'Password:'), $ui.Password, $ui.Trust, $ui.Connect, $ui.Status))
 	$gConn.Controls.Add($fConn)
 	$root.Controls.Add($gConn, 0, 0)
 
@@ -198,15 +198,15 @@ function New-sobMainForm {
 	$fBar.Dock = 'Fill'
 	$fBar.WrapContents = $false
 	$ui.Preset = New-Object System.Windows.Forms.ComboBox; $ui.Preset.DropDownStyle = 'DropDownList'; $ui.Preset.Width = 250
-	[void]$ui.Preset.Items.Add('-- Vorlage waehlen --')
+	[void]$ui.Preset.Items.Add('-- choose a template --')
 	foreach ($k in (Get-sobPreset).Keys) { [void]$ui.Preset.Items.Add($k) }
 	$ui.Preset.SelectedIndex = 0
 	$ui.ProcDb = New-Object System.Windows.Forms.TextBox; $ui.ProcDb.Width = 110; $ui.ProcDb.Text = 'master'
 	$ui.ProcSchema = New-Object System.Windows.Forms.TextBox; $ui.ProcSchema.Width = 50; $ui.ProcSchema.Text = 'dbo'
 	foreach ($c in $ui.Preset, $ui.ProcDb, $ui.ProcSchema) { $c.Margin = New-Object System.Windows.Forms.Padding(3, 8, 3, 3) }
-	$ui.Reset = New-sobButton 'Alles zuruecksetzen' 130
-	$ui.Load = New-sobButton 'Laden...' 80
-	$ui.Save = New-sobButton 'Speichern...' 90
+	$ui.Reset = New-sobButton 'Reset all' 130
+	$ui.Load = New-sobButton 'Load...' 80
+	$ui.Save = New-sobButton 'Save...' 90
 	foreach ($b in $ui.Reset, $ui.Load, $ui.Save) { $b.Margin = New-Object System.Windows.Forms.Padding(3, 6, 3, 3) }
 	$ui.SetCount = New-sobLabel ''
 	$ui.SetCount.Margin = New-Object System.Windows.Forms.Padding(12, 11, 3, 3)
@@ -214,10 +214,12 @@ function New-sobMainForm {
 	$ui.Message = New-sobLabel ''
 	$ui.Message.Margin = New-Object System.Windows.Forms.Padding(12, 11, 3, 3)
 	$fBar.Controls.AddRange(@(
-			(New-sobLabel 'Vorlage:'), $ui.Preset, (New-sobLabel '   Prozedur in Datenbank:'), $ui.ProcDb,
+			(New-sobLabel 'Template:'), $ui.Preset, (New-sobLabel '   Procedure in database:'), $ui.ProcDb,
 			(New-sobLabel 'Schema:'), $ui.ProcSchema, $ui.Reset, $ui.Load, $ui.Save, $ui.SetCount, $ui.Message))
 	foreach ($l in @($fBar.Controls | Where-Object { $_ -is [System.Windows.Forms.Label] -and $_ -ne $ui.SetCount -and $_ -ne $ui.Message })) { $l.Margin = New-Object System.Windows.Forms.Padding(3, 11, 3, 3) }
 	$root.Controls.Add($fBar, 0, 1)
+	Set-sobFillLabel $ui.Status
+	Set-sobFillLabel $ui.Message
 
 	# --- Hauptbereich -------------------------------------------------------------------------
 	$split = New-Object System.Windows.Forms.SplitContainer
@@ -256,7 +258,7 @@ function New-sobMainForm {
 		$tbl.ColumnCount = 3
 		$tbl.RowCount = 0
 		$tbl.Padding = New-Object System.Windows.Forms.Padding(4, 6, 20, 4)
-		[void]$tbl.ColumnStyles.Add((New-Object System.Windows.Forms.ColumnStyle('Absolute', 215)))
+		[void]$tbl.ColumnStyles.Add((New-Object System.Windows.Forms.ColumnStyle('Absolute', 250)))
 		[void]$tbl.ColumnStyles.Add((New-Object System.Windows.Forms.ColumnStyle('Percent', 100)))
 		[void]$tbl.ColumnStyles.Add((New-Object System.Windows.Forms.ColumnStyle('Absolute', 90)))
 		foreach ($d in $grp.Group) { New-sobField -Def $d -Table $tbl -Tip $tip }
@@ -275,7 +277,7 @@ function New-sobMainForm {
 	$ui.Help.Dock = 'Fill'
 	$ui.Help.Padding = New-Object System.Windows.Forms.Padding(8, 6, 8, 6)
 	$ui.Help.Margin = New-Object System.Windows.Forms.Padding(0, 6, 0, 0)
-	$ui.Help.Text = 'Feld anklicken fuer Hilfe. Nur gesetzte Parameter landen im Befehl - "(Standard)" bzw. leer = Ola-Standardwert.'
+	$ui.Help.Text = 'Click a field for help. Only parameters you set go into the command - "(default)" or empty means the Ola default.'
 	$left.Controls.Add($ui.Help, 0, 1)
 	$left.SetColumnSpan($ui.Help, 2)
 	$split.Panel1.Controls.Add($left)
@@ -292,7 +294,7 @@ function New-sobMainForm {
 	$fFmt = New-Object System.Windows.Forms.FlowLayoutPanel
 	$fFmt.Dock = 'Fill'; $fFmt.WrapContents = $false
 	$ui.Formats = [ordered]@{}
-	foreach ($f in @(@('TSql', 'T-SQL'), @('Sqlcmd', 'sqlcmd (CmdExec)'), @('PowerShell', 'PowerShell (dbatools)'), @('AgentJob', 'SQL-Agent-Job'))) {
+	foreach ($f in @(@('TSql', 'T-SQL'), @('Sqlcmd', 'sqlcmd (CmdExec)'), @('PowerShell', 'PowerShell (dbatools)'), @('AgentJob', 'SQL Agent job'))) {
 		$rb = New-Object System.Windows.Forms.RadioButton
 		$rb.Text = $f[1]; $rb.Tag = $f[0]; $rb.AutoSize = $true
 		$rb.Margin = New-Object System.Windows.Forms.Padding(3, 6, 10, 3)
@@ -305,9 +307,9 @@ function New-sobMainForm {
 
 	# Job-Optionen
 	$gJob = New-Object System.Windows.Forms.GroupBox
-	$gJob.Text = 'SQL-Agent-Job'
+	$gJob.Text = 'SQL Agent job'
 	$gJob.Dock = 'Fill'
-	$gJob.Height = 112
+	$gJob.Height = 136
 	$tJob = New-Object System.Windows.Forms.TableLayoutPanel
 	$tJob.Dock = 'Fill'; $tJob.ColumnCount = 1; $tJob.RowCount = 3
 	$f1 = New-Object System.Windows.Forms.FlowLayoutPanel; $f1.AutoSize = $true; $f1.WrapContents = $false
@@ -315,9 +317,9 @@ function New-sobMainForm {
 	$ui.JobName = New-Object System.Windows.Forms.TextBox; $ui.JobName.Width = 230
 	$ui.JobCategory = New-Object System.Windows.Forms.TextBox; $ui.JobCategory.Width = 150; $ui.JobCategory.Text = 'Database Maintenance'
 	$ui.JobOwner = New-Object System.Windows.Forms.TextBox; $ui.JobOwner.Width = 80; $ui.JobOwner.Text = 'sa'
-	$ui.JobOutput = New-Object System.Windows.Forms.CheckBox; $ui.JobOutput.Text = 'Ausgabedatei (SQLLOGDIR)'; $ui.JobOutput.Checked = $true; $ui.JobOutput.AutoSize = $true
+	$ui.JobOutput = New-Object System.Windows.Forms.CheckBox; $ui.JobOutput.Text = 'Output file (SQLLOGDIR)'; $ui.JobOutput.Checked = $true; $ui.JobOutput.AutoSize = $true
 	$ui.Schedule = New-Object System.Windows.Forms.ComboBox; $ui.Schedule.DropDownStyle = 'DropDownList'; $ui.Schedule.Width = 110
-	[void]$ui.Schedule.Items.AddRange(@('kein Zeitplan', 'taeglich', 'woechentlich', 'Intervall'))
+	[void]$ui.Schedule.Items.AddRange(@('no schedule', 'daily', 'weekly', 'interval'))
 	$ui.Schedule.SelectedIndex = 0
 	$ui.Time = New-Object System.Windows.Forms.ComboBox; $ui.Time.Width = 70; $ui.Time.MaxDropDownItems = 16
 	for ($m = 0; $m -lt 1440; $m += 30) { [void]$ui.Time.Items.Add(('{0:00}:{1:00}' -f [math]::Floor($m / 60), ($m % 60))) }
@@ -325,7 +327,7 @@ function New-sobMainForm {
 	$ui.Interval = New-Object System.Windows.Forms.NumericUpDown
 	$ui.Interval.Minimum = 1; $ui.Interval.Maximum = 1440; $ui.Interval.Value = 15; $ui.Interval.Width = 60
 	$ui.Days = [ordered]@{}
-	foreach ($d in @(@('Monday', 'Mo'), @('Tuesday', 'Di'), @('Wednesday', 'Mi'), @('Thursday', 'Do'), @('Friday', 'Fr'), @('Saturday', 'Sa'), @('Sunday', 'So'))) {
+	foreach ($d in @(@('Monday', 'Mo'), @('Tuesday', 'Tu'), @('Wednesday', 'We'), @('Thursday', 'Th'), @('Friday', 'Fr'), @('Saturday', 'Sa'), @('Sunday', 'Su'))) {
 		$cb = New-Object System.Windows.Forms.CheckBox; $cb.Text = $d[1]; $cb.Tag = $d[0]; $cb.AutoSize = $true
 		$cb.Margin = New-Object System.Windows.Forms.Padding(0, 6, 0, 3)
 		if ($d[0] -eq 'Sunday') { $cb.Checked = $true }
@@ -333,15 +335,16 @@ function New-sobMainForm {
 		$ui.Days[$d[0]] = $cb
 	}
 	foreach ($c in $ui.JobName, $ui.JobCategory, $ui.JobOwner, $ui.Schedule, $ui.Time, $ui.Interval) { $c.Margin = New-Object System.Windows.Forms.Padding(3, 3, 3, 3) }
-	$ui.JobOutput.Margin = New-Object System.Windows.Forms.Padding(8, 5, 3, 3)
-	$f1.Controls.AddRange(@((New-sobLabel 'Name:'), $ui.JobName, (New-sobLabel 'Kategorie:'), $ui.JobCategory, (New-sobLabel 'Besitzer:'), $ui.JobOwner))
-	$ui.LblEvery = New-sobLabel 'alle'
-	$ui.LblMin = New-sobLabel 'Min. ab'
-	$ui.LblAt = New-sobLabel 'um'
-	$f2.Controls.AddRange(@((New-sobLabel 'Zeitplan:'), $ui.Schedule, $ui.LblEvery, $ui.Interval, $ui.LblMin, $ui.LblAt, $ui.Time) + @($ui.Days.Values) + @($ui.JobOutput))
+	$ui.JobOutput.Margin = New-Object System.Windows.Forms.Padding(6, 2, 3, 3)
+	$f1.Controls.AddRange(@((New-sobLabel 'Name:'), $ui.JobName, (New-sobLabel 'Category:'), $ui.JobCategory, (New-sobLabel 'Owner:'), $ui.JobOwner))
+	$ui.LblEvery = New-sobLabel 'every'
+	$ui.LblMin = New-sobLabel 'min. from'
+	$ui.LblAt = New-sobLabel 'at'
+	$f2.Controls.AddRange(@((New-sobLabel 'Schedule:'), $ui.Schedule, $ui.LblEvery, $ui.Interval, $ui.LblMin, $ui.LblAt, $ui.Time) + @($ui.Days.Values))
 	foreach ($l in @($f1.Controls) + @($f2.Controls) | Where-Object { $_ -is [System.Windows.Forms.Label] }) { $l.Margin = New-Object System.Windows.Forms.Padding(3, 6, 3, 3) }
 	$tJob.Controls.Add($f1, 0, 0)
 	$tJob.Controls.Add($f2, 0, 1)
+	$tJob.Controls.Add($ui.JobOutput, 0, 2)
 	$gJob.Controls.Add($tJob)
 	$ui.JobBox = $gJob
 	foreach ($c in $ui.JobName, $ui.JobCategory, $ui.JobOwner) { $c.Add_TextChanged({ Update-sobOutput }) }
@@ -361,7 +364,7 @@ function New-sobMainForm {
 	$fTabs.Dock = 'Fill'; $fTabs.WrapContents = $false; $fTabs.Margin = New-Object System.Windows.Forms.Padding(0)
 	$ui.OutButtons = @()
 	$i = 0
-	foreach ($t in 'Befehl', 'Trockenlauf / Server-Ausgabe') {
+	foreach ($t in 'Command', 'Dry run / server output') {
 		$tb = New-sobButton $t 210
 		$tb.Tag = $i++
 		$tb.Margin = New-Object System.Windows.Forms.Padding(0, 0, 2, 0)
@@ -384,11 +387,11 @@ function New-sobMainForm {
 
 	$fAct = New-Object System.Windows.Forms.FlowLayoutPanel
 	$fAct.Dock = 'Fill'; $fAct.WrapContents = $false
-	$ui.Copy = New-sobButton 'Kopieren' 90
-	$ui.SaveSql = New-sobButton 'Als Datei...' 100
-	$ui.DryRunBtn = New-sobButton 'Trockenlauf' 100
-	$ui.Tip.SetToolTip($ui.DryRunBtn, "Fuehrt den Befehl mit @Execute = 'N' auf dem Server aus: Ola prueft alle Parameter (auch Edition, Verzeichnisse, Zertifikate) und gibt die BACKUP-Befehle nur aus.")
-	$ui.CreateJob = New-sobButton 'Job anlegen...' 110
+	$ui.Copy = New-sobButton 'Copy' 90
+	$ui.SaveSql = New-sobButton 'Save as...' 100
+	$ui.DryRunBtn = New-sobButton 'Dry run' 100
+	$ui.Tip.SetToolTip($ui.DryRunBtn, "Runs the command on the server with @Execute = 'N': Ola checks all parameters (including edition, directories and certificates) and only prints the BACKUP commands.")
+	$ui.CreateJob = New-sobButton 'Create job...' 110
 	$ui.Valid = New-sobLabel ''
 	$ui.Valid.Margin = New-Object System.Windows.Forms.Padding(10, 11, 3, 3)
 	$ui.Valid.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold)
@@ -403,11 +406,14 @@ function New-sobMainForm {
 	$gv.AllowUserToAddRows = $false; $gv.AllowUserToDeleteRows = $false; $gv.AllowUserToResizeRows = $false
 	$gv.SelectionMode = 'FullRowSelect'; $gv.MultiSelect = $false
 	$gv.ColumnHeadersHeightSizeMode = 'DisableResizing'; $gv.ColumnHeadersHeight = 26
-	foreach ($col in @(@('Typ', 70), @('Parameter', 220), @('Meldung', 0))) {
+	foreach ($col in @(@('Type', 70), @('Parameter', 220), @('Message', 0))) {
 		$i = $gv.Columns.Add($col[0], $col[0])
 		if ($col[1]) { $gv.Columns[$i].Width = $col[1] } else { $gv.Columns[$i].AutoSizeMode = 'Fill' }
 	}
 	$gv.Add_CellDoubleClick({ param($s, $e) if ($e.RowIndex -ge 0) { Select-sobField ([string]$s.Rows[$e.RowIndex].Cells[1].Value) } })
+	# lange Meldungen umbrechen statt abschneiden
+	$gv.Columns[2].DefaultCellStyle.WrapMode = 'True'
+	$gv.AutoSizeRowsMode = 'AllCells'
 	$ui.Issues = $gv
 	$right.Controls.Add($gv, 0, 4)
 	$split.Panel2.Controls.Add($right)
@@ -429,7 +435,7 @@ function New-sobMainForm {
 	$ui.ProcDb.Add_TextChanged({ Update-sobOutput })
 	$ui.ProcSchema.Add_TextChanged({ Update-sobOutput })
 	$ui.Copy.Add_Click({
-			if ($script:sobUi.Output.Text) { [System.Windows.Forms.Clipboard]::SetText($script:sobUi.Output.Text); Set-sobStatus 'Befehl in die Zwischenablage kopiert.' }
+			if ($script:sobUi.Output.Text) { [System.Windows.Forms.Clipboard]::SetText($script:sobUi.Output.Text); Set-sobStatus 'Command copied to the clipboard.' }
 		})
 	$ui.SaveSql.Add_Click({ Save-sobCommandFile })
 	$ui.DryRunBtn.Add_Click({ Invoke-sobGuiDryRun })
@@ -439,7 +445,7 @@ function New-sobMainForm {
 			foreach ($f in $script:sobUi.Fields.Values) {
 				if ($f.Control -is [System.Windows.Forms.TextBox]) { Set-sobCueBanner $f.Control (Get-sobCue $f.Def) }
 			}
-			Set-sobCueBanner $script:sobUi.JobName 'automatisch: DatabaseBackup - <Auswahl> - <Typ>'
+			Set-sobCueBanner $script:sobUi.JobName 'automatic: DatabaseBackup - <selection> - <type>'
 		})
 
 	$ui.Bold = New-Object System.Drawing.Font($form.Font, [System.Drawing.FontStyle]::Bold)
@@ -456,12 +462,12 @@ function New-sobMainForm {
 }
 
 function Get-sobCue($Def) {
-	if ($Def.Name -eq 'Databases') { return 'z.B. USER_DATABASES, -Test%' }
-	if ($Def.Name -eq 'Directory') { return 'leer = Standard-Backupverzeichnis der Instanz' }
-	if ($Def.Name -eq 'CleanupTime') { return 'Stunden' }
+	if ($Def.Name -eq 'Databases') { return 'e.g. USER_DATABASES, -Test%' }
+	if ($Def.Name -eq 'Directory') { return 'empty = default backup directory of the instance' }
+	if ($Def.Name -eq 'CleanupTime') { return 'hours' }
 	if ($Def.Type -eq 'Date') { return 'yyyy-MM-dd HH:mm' }
-	if ($null -ne $Def.Default) { return "Standard: $($Def.Default)" }
-	if ($Def.Type -eq 'Int') { return 'Zahl' }
+	if ($null -ne $Def.Default) { return "default: $($Def.Default)" }
+	if ($Def.Type -eq 'Int') { return 'number' }
 	''
 }
 
@@ -521,7 +527,7 @@ function Set-sobPreset([string]$Name) {
 	if ($Name -like '*LOG*') {
 		$script:sobUi.Schedule.SelectedIndex = 3; $script:sobUi.Interval.Value = 15
 	} elseif ($Name -like '*FULL*') { $script:sobUi.Schedule.SelectedIndex = 1 }
-	Set-sobStatus "Vorlage '$Name' geladen."
+	Set-sobStatus "Template '$Name' loaded."
 }
 
 function Get-sobFormat {
@@ -579,23 +585,23 @@ function Update-sobOutput {
 	}
 	foreach ($g in @($ui.Pages.Keys)) { $ui.GroupCount[$g] = [int]$count[$g] }
 	$ui.Nav.Invalidate()
-	$ui.SetCount.Text = '{0} Parameter gesetzt' -f $values.Count
+	$ui.SetCount.Text = '{0} parameter(s) set' -f $values.Count
 
 	# Pruefung
 	$issues = @(Test-sqmOlaBackupParameter -Parameter $values)
 	$ui.Issues.Rows.Clear()
 	foreach ($i in ($issues | Sort-Object @{ e = { $_.Severity -ne 'Error' } })) {
-		$r = $ui.Issues.Rows.Add($(if ($i.Severity -eq 'Error') { 'Fehler' } else { 'Hinweis' }), $i.Parameter, $i.Message)
+		$r = $ui.Issues.Rows.Add($(if ($i.Severity -eq 'Error') { 'Error' } else { 'Warning' }), $i.Parameter, $i.Message)
 		$ui.Issues.Rows[$r].DefaultCellStyle.ForeColor = if ($i.Severity -eq 'Error') { $script:sobColors.Critical } else { $script:sobColors.Warning }
 	}
 	$ui.Issues.ClearSelection()
 	$errs = @($issues | Where-Object Severity -eq 'Error').Count
 	$warns = $issues.Count - $errs
 	if ($errs) {
-		$ui.Valid.Text = "$errs Fehler, $warns Hinweis(e)"
+		$ui.Valid.Text = "$errs error(s), $warns warning(s)"
 		$ui.Valid.ForeColor = $script:sobColors.Critical
 	} else {
-		$ui.Valid.Text = if ($warns) { "gueltig, $warns Hinweis(e)" } else { 'gueltig' }
+		$ui.Valid.Text = if ($warns) { "valid, $warns warning(s)" } else { 'valid' }
 		$ui.Valid.ForeColor = $script:sobColors.Ok
 	}
 
@@ -608,7 +614,7 @@ function Update-sobOutput {
 		Set-sobSyntaxColor $ui.Output -Language $(if ($fmt -eq 'PowerShell') { 'PowerShell' } else { 'Sql' })
 	} catch {
 		$ui.Output.ForeColor = $script:sobColors.Critical
-		$ui.Output.Text = "-- Befehl kann nicht erzeugt werden:`r`n-- $($_.Exception.Message)"
+		$ui.Output.Text = "-- Cannot build the command:`r`n-- $($_.Exception.Message)"
 	}
 }
 
@@ -669,7 +675,7 @@ function Show-sobHelp([string]$Name) {
 	$d = $f.Def
 	$std = if ($null -ne $d.Default) { $d.Default } else { 'NULL' }
 	$typ = switch ($d.Type) { 'YN' { 'Y/N' } 'Int' { 'int' } 'Date' { 'datetime' } default { 'nvarchar' } }
-	$script:sobUi.Help.Text = "@$($d.Name)  ($typ, Standard: $std)`r`n$($d.Help)"
+	$script:sobUi.Help.Text = "@$($d.Name)  ($typ, default: $std)`r`n$($d.Help)"
 }
 
 function Select-sobField([string]$Name) {
@@ -687,6 +693,20 @@ function Set-sobStatus([string]$Text, [switch]$IsError) {
 	$script:sobUi.Message.ForeColor = if ($IsError) { $script:sobColors.Critical } else { $script:sobColors.Ok }
 }
 
+function Set-sobFillLabel($Label) {
+	<# Meldungszeile am Ende einer FlowLayoutPanel-Zeile: nimmt die Restbreite ein, kuerzt mit "..." und zeigt den vollen Text als Tooltip. #>
+	$Label.AutoSize = $false
+	$Label.AutoEllipsis = $true
+	$Label.Height = $Label.Font.Height + 4
+	$Label.Add_TextChanged({ $script:sobUi.Tip.SetToolTip($this, $this.Text) })
+	$Label.Parent.Add_Layout({
+			foreach ($l in @($this.Controls | Where-Object { $_ -is [System.Windows.Forms.Label] -and $_.AutoEllipsis })) {
+				$w = [math]::Max(40, $this.ClientSize.Width - $l.Left - $l.Margin.Right - 2)
+				if ($l.Width -ne $w) { $l.Width = $w }
+			}
+		})
+}
+
 function Set-sobConnStatus([string]$Text, [switch]$IsError) {
 	$script:sobUi.Status.Text = $Text
 	$script:sobUi.Status.ForeColor = if ($IsError) { $script:sobColors.Critical } else { $script:sobColors.Ok }
@@ -698,10 +718,10 @@ function Set-sobConnStatus([string]$Text, [switch]$IsError) {
 function Get-sobConnectionString {
 	$ui = $script:sobUi
 	$server = $ui.Server.Text.Trim()
-	if (-not $server) { throw 'Bitte einen Server angeben.' }
+	if (-not $server) { throw 'Please enter a server.' }
 	$cred = $null
 	if ($ui.Auth.SelectedIndex -eq 1) {
-		if (-not $ui.Login.Text) { throw 'Bitte Login angeben.' }
+		if (-not $ui.Login.Text) { throw 'Please enter a login.' }
 		$sec = New-Object System.Security.SecureString
 		foreach ($ch in $ui.Password.Text.ToCharArray()) { $sec.AppendChar($ch) }
 		$cred = New-Object System.Management.Automation.PSCredential($ui.Login.Text, $sec)
@@ -725,11 +745,11 @@ function Connect-sobServer {
 			foreach ($n in $pair[1]) { [void]$c.Items.Add($n) }
 			$c.Text = $keep
 		}
-		$ola = if ($info.OlaVersion) { "Ola $($info.OlaVersion)" } else { "DatabaseBackup NICHT gefunden in [$procDb]" }
-		$log = if ($info.OlaVersion -and -not $info.CommandLog) { ', ohne dbo.CommandLog' } else { '' }
+		$ola = if ($info.OlaVersion) { "Ola $($info.OlaVersion)" } else { "DatabaseBackup NOT found in [$procDb]" }
+		$log = if ($info.OlaVersion -and -not $info.CommandLog) { ', without dbo.CommandLog' } else { '' }
 		Set-sobConnStatus ("{0} - SQL {1} {2} - {3}{4}" -f $info.Server, $info.Version, $info.Edition, $ola, $log) -IsError:(-not $info.OlaVersion)
 		if ($info.OlaVersion -and $info.OlaVersion.Substring(0, 10) -lt $script:sobOlaVersion) {
-			$ui.Status.Text += " (aelter als $script:sobOlaVersion - neuere Parameter evtl. unbekannt)"
+			$ui.Status.Text += " (older than $script:sobOlaVersion - newer parameters may be unknown)"
 			$ui.Status.ForeColor = $script:sobColors.Warning
 		}
 		$auth = if ($ui.Auth.SelectedIndex -eq 1) { 'SQL' } else { 'Windows' }
@@ -738,7 +758,7 @@ function Connect-sobServer {
 	} catch {
 		$ui.Conn = $null; $ui.Info = $null
 		$ex = $_.Exception; while ($ex.InnerException) { $ex = $ex.InnerException }
-		Set-sobConnStatus "Verbindung fehlgeschlagen: $($ex.Message)" -IsError
+		Set-sobConnStatus "Connection failed: $($ex.Message)" -IsError
 	} finally { $ui.Form.Cursor = 'Default' }
 }
 
@@ -759,7 +779,7 @@ function Show-sobDatabasePicker([string]$Name) {
 	$other = @($items | Where-Object { $_ -notin $selKw -and $_ -notin $selInc -and -not ($_.StartsWith('-') -and $_.Substring(1) -in $selExc) })
 
 	$dlg = New-Object System.Windows.Forms.Form
-	$dlg.Text = if ($isAg) { 'Availability Groups auswaehlen' } else { 'Datenbanken auswaehlen' }
+	$dlg.Text = if ($isAg) { 'Select availability groups' } else { 'Select databases' }
 	$dlg.Size = New-Object System.Drawing.Size(720, 560)
 	$dlg.StartPosition = 'CenterParent'
 	$dlg.Font = $ui.Form.Font
@@ -778,11 +798,11 @@ function Show-sobDatabasePicker([string]$Name) {
 		$cb = New-Object System.Windows.Forms.CheckBox; $cb.Text = $k; $cb.AutoSize = $true; $cb.Checked = $k -in $selKw
 		$kwBoxes += $cb; $fk.Controls.Add($cb)
 	}
-	$t.Controls.Add((New-sobLabel 'Schluesselwoerter:'), 0, 0); $t.SetColumnSpan($t.GetControlFromPosition(0, 0), 2)
+	$t.Controls.Add((New-sobLabel 'Keywords:'), 0, 0); $t.SetColumnSpan($t.GetControlFromPosition(0, 0), 2)
 	$t.Controls.Add($fk, 0, 1); $t.SetColumnSpan($fk, 2)
-	$hint = if ($ui.Info) { '' } else { ' (Server verbinden, um die Liste zu fuellen)' }
-	$t.Controls.Add((New-sobLabel "Einzeln einschliessen:$hint"), 0, 2)
-	$t.Controls.Add((New-sobLabel 'Ausschliessen (-Name):'), 1, 2)
+	$hint = if ($ui.Info) { '' } else { ' (connect to a server to fill the list)' }
+	$t.Controls.Add((New-sobLabel "Include:$hint"), 0, 2)
+	$t.Controls.Add((New-sobLabel 'Exclude (-name):'), 1, 2)
 	$inc = New-Object System.Windows.Forms.CheckedListBox; $inc.Dock = 'Fill'; $inc.CheckOnClick = $true
 	$exc = New-Object System.Windows.Forms.CheckedListBox; $exc.Dock = 'Fill'; $exc.CheckOnClick = $true
 	foreach ($o in $objects) {
@@ -792,11 +812,11 @@ function Show-sobDatabasePicker([string]$Name) {
 	$t.Controls.Add($inc, 0, 3); $t.Controls.Add($exc, 1, 3)
 	$fo = New-Object System.Windows.Forms.FlowLayoutPanel; $fo.AutoSize = $true; $fo.Dock = 'Fill'; $fo.WrapContents = $false
 	$txt = New-Object System.Windows.Forms.TextBox; $txt.Width = 440; $txt.Text = ($other -join ', ')
-	$fo.Controls.AddRange(@((New-sobLabel 'Weitere Muster (%, -Muster):'), $txt))
+	$fo.Controls.AddRange(@((New-sobLabel 'More patterns (%, -pattern):'), $txt))
 	$t.Controls.Add($fo, 0, 4); $t.SetColumnSpan($fo, 2)
 	$fb = New-Object System.Windows.Forms.FlowLayoutPanel; $fb.Dock = 'Fill'; $fb.FlowDirection = 'RightToLeft'
-	$ok = New-sobButton 'Uebernehmen' 100; $ok.DialogResult = 'OK'
-	$cancel = New-sobButton 'Abbrechen' 90; $cancel.DialogResult = 'Cancel'
+	$ok = New-sobButton 'Apply' 100; $ok.DialogResult = 'OK'
+	$cancel = New-sobButton 'Cancel' 90; $cancel.DialogResult = 'Cancel'
 	$fb.Controls.AddRange(@($cancel, $ok))
 	$t.Controls.Add($fb, 0, 5); $t.SetColumnSpan($fb, 2)
 	$dlg.Controls.Add($t)
@@ -817,7 +837,7 @@ function Show-sobDatabasePicker([string]$Name) {
 function Show-sobFolderPicker([string]$Name) {
 	$ui = $script:sobUi
 	$fbd = New-Object System.Windows.Forms.FolderBrowserDialog
-	$fbd.Description = "Verzeichnis fuer @$Name (Pfad muss aus Sicht des SQL-Server-Dienstes gueltig sein). Mehrere Verzeichnisse mit Komma trennen."
+	$fbd.Description = "Directory for @$Name (the path must be valid for the SQL Server service account). Separate several directories with commas."
 	$cur = (Get-sobFieldValue $ui.Fields[$Name]).Split(',')[0].Trim()
 	if ($cur -and (Test-Path -LiteralPath $cur -ErrorAction SilentlyContinue)) { $fbd.SelectedPath = $cur }
 	if ($fbd.ShowDialog($ui.Form) -eq 'OK') {
@@ -834,7 +854,7 @@ function Show-sobTokenMenu($Button) {
 	$name = $Button.Tag
 	$field = $ui.Fields[$name]
 	$menu = New-Object System.Windows.Forms.ContextMenuStrip
-	$std = $menu.Items.Add('Ola-Standard zum Bearbeiten uebernehmen')
+	$std = $menu.Items.Add('Insert Ola default for editing')
 	$std.Tag = $name
 	$std.Add_Click({ $f = $script:sobUi.Fields[$this.Tag]; Set-sobFieldValue $f $f.Def.Default; [void]$f.Control.Focus() })
 	[void]$menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
@@ -861,7 +881,7 @@ function Show-sobTokenMenu($Button) {
 function Export-sobSettings {
 	$ui = $script:sobUi
 	$sfd = New-Object System.Windows.Forms.SaveFileDialog
-	$sfd.Filter = 'sqmOlaBackupBuilder-Einstellungen (*.json)|*.json'
+	$sfd.Filter = 'sqmOlaBackupBuilder settings (*.json)|*.json'
 	$sfd.FileName = 'OlaBackup.json'
 	if ($sfd.ShowDialog($ui.Form) -ne 'OK') { return }
 	$vals = Get-sobValues
@@ -877,13 +897,13 @@ function Export-sobSettings {
 		Format     = Get-sobFormat
 		Job        = $a
 	} | ConvertTo-Json -Depth 4 | Set-Content -Path $sfd.FileName -Encoding UTF8
-	Set-sobStatus ("Gespeichert: {0}{1}" -f $sfd.FileName, $(if ($dropped) { ' (EncryptionKey bewusst nicht gespeichert)' } else { '' }))
+	Set-sobStatus ("Saved: {0}{1}" -f $sfd.FileName, $(if ($dropped) { ' (EncryptionKey deliberately not saved)' } else { '' }))
 }
 
 function Import-sobSettings {
 	$ui = $script:sobUi
 	$ofd = New-Object System.Windows.Forms.OpenFileDialog
-	$ofd.Filter = 'sqmOlaBackupBuilder-Einstellungen (*.json)|*.json'
+	$ofd.Filter = 'sqmOlaBackupBuilder settings (*.json)|*.json'
 	if ($ofd.ShowDialog($ui.Form) -ne 'OK') { return }
 	try {
 		$j = Get-Content $ofd.FileName -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -903,8 +923,8 @@ function Import-sobSettings {
 			if ($j.Job.ProcedureSchema) { $ui.ProcSchema.Text = $j.Job.ProcedureSchema }
 		}
 		Set-sobValues $h
-		Set-sobStatus "Geladen: $($ofd.FileName)"
-	} catch { Set-sobStatus "Laden fehlgeschlagen: $($_.Exception.Message)" -IsError }
+		Set-sobStatus "Loaded: $($ofd.FileName)"
+	} catch { Set-sobStatus "Loading failed: $($_.Exception.Message)" -IsError }
 }
 
 function Save-sobCommandFile {
@@ -916,7 +936,7 @@ function Save-sobCommandFile {
 	if ($sfd.ShowDialog($ui.Form) -ne 'OK') { return }
 	# UTF-8 mit BOM: SSMS und PowerShell 5.1 erkennen Umlaute dann zuverlaessig
 	[System.IO.File]::WriteAllText($sfd.FileName, $ui.Output.Text, (New-Object System.Text.UTF8Encoding($true)))
-	Set-sobStatus "Gespeichert: $($sfd.FileName)"
+	Set-sobStatus "Saved: $($sfd.FileName)"
 }
 
 function Invoke-sobGuiDryRun {
@@ -929,12 +949,12 @@ function Invoke-sobGuiDryRun {
 	try {
 		$cmd = New-sqmOlaBackupCommand -Parameter $vals -Format TSql -ProcedureDatabase $a.ProcedureDatabase -ProcedureSchema $a.ProcedureSchema
 		$r = Invoke-sobSqlBatch -ConnectionString $ui.Conn -Command $cmd
-		$head = if ($r.Success) { "-- Trockenlauf OK auf $($ui.Info.Server): Ola hat alle Parameter akzeptiert. Es wurde nichts gesichert." } else { "-- Trockenlauf auf $($ui.Info.Server): Ola hat Fehler gemeldet." }
+		$head = if ($r.Success) { "-- Dry run OK on $($ui.Info.Server): Ola accepted all parameters. Nothing was backed up." } else { "-- Dry run on $($ui.Info.Server): Ola reported errors." }
 		$ui.DryRun.Text = $head + "`r`n`r`n" + ($r.Messages -join "`r`n")
 		Set-sobServerOutputColor
 		Show-sobOutTab 1
 	} catch {
-		$ui.DryRun.Text = "-- Trockenlauf nicht moeglich: $($_.Exception.Message)"
+		$ui.DryRun.Text = "-- Dry run not possible: $($_.Exception.Message)"
 		Set-sobServerOutputColor
 		Show-sobOutTab 1
 	} finally { $ui.Form.Cursor = 'Default' }
@@ -945,13 +965,13 @@ function Invoke-sobGuiCreateJob {
 	if (-not $ui.Conn) { Connect-sobServer; if (-not $ui.Conn) { return } }
 	$errs = @(Test-sqmOlaBackupParameter -Parameter (Get-sobValues) | Where-Object Severity -eq 'Error')
 	if ($errs.Count) {
-		[void][System.Windows.Forms.MessageBox]::Show($ui.Form, "Die Parameter enthalten $($errs.Count) Fehler - bitte zuerst beheben.", 'Job anlegen', 'OK', 'Warning')
+		[void][System.Windows.Forms.MessageBox]::Show($ui.Form, "The parameters contain $($errs.Count) error(s) - please fix them first.", 'Create job', 'OK', 'Warning')
 		return
 	}
 	$jobSql = $ui.Output.Text
 	$jobName = if ($jobSql -match "DECLARE @JobName sysname = N'((?:[^']|'')*)'") { $Matches[1].Replace("''", "'") } else { '?' }
-	$q = "Job '$jobName' auf $($ui.Info.Server) anlegen?`r`n`r`nEin vorhandener Job gleichen Namens wird NICHT ueberschrieben."
-	if ([System.Windows.Forms.MessageBox]::Show($ui.Form, $q, 'Job anlegen', 'YesNo', 'Question') -ne 'Yes') { return }
+	$q = "Create job '$jobName' on $($ui.Info.Server)?`r`n`r`nAn existing job with the same name is NOT overwritten."
+	if ([System.Windows.Forms.MessageBox]::Show($ui.Form, $q, 'Create job', 'YesNo', 'Question') -ne 'Yes') { return }
 	$ui.Form.Cursor = 'WaitCursor'
 	try {
 		$all = New-Object System.Collections.Generic.List[string]
@@ -962,7 +982,7 @@ function Invoke-sobGuiCreateJob {
 			foreach ($m in $r.Messages) { $all.Add($m) }
 			if (-not $r.Success) { $ok = $false; break }
 		}
-		$ui.DryRun.Text = $(if ($ok) { "-- Job '$jobName' auf $($ui.Info.Server) angelegt." } else { '-- Job-Anlage fehlgeschlagen:' }) + "`r`n`r`n" + ($all -join "`r`n")
+		$ui.DryRun.Text = $(if ($ok) { "-- Job '$jobName' created on $($ui.Info.Server)." } else { '-- Job creation failed:' }) + "`r`n`r`n" + ($all -join "`r`n")
 		Set-sobServerOutputColor
 		Show-sobOutTab 1
 	} finally { $ui.Form.Cursor = 'Default' }

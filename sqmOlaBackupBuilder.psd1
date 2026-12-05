@@ -8,7 +8,7 @@
 
 @{
 	RootModule			   = 'sqmOlaBackupBuilder.psm1'
-	ModuleVersion		   = '0.1.1.0'
+	ModuleVersion		   = '0.1.2.0'
 	GUID				   = '73e75557-f1d6-473c-9baf-eb015de698e7'
 	Author				   = 'Uwe Janke'
 	CompanyName		       = 'dtcSoftware'

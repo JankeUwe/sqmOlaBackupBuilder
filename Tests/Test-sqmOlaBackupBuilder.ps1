@@ -115,22 +115,75 @@ try {
 		Set-Item function:Assert-That $Assert
 		$ui = $script:sobUi
 		Assert-That ($ui.Fields.Count -eq 75) 'ein Eingabefeld je Parameter'
-		Set-sobPreset 'Benutzer-DBs - LOG (alle 15 Min)'
+		Set-sobPreset 'User DBs - LOG (every 15 min)'
 		[System.Windows.Forms.Application]::DoEvents()
 		Assert-That ($ui.Output.Text -match "@BackupType\s+= 'LOG'") 'Vorlage erzeugt LOG-Befehl'
 		Assert-That ($ui.Schedule.SelectedIndex -eq 3) 'LOG-Vorlage setzt Intervallplan'
-		Assert-That ($ui.Valid.Text -like 'gueltig*') "Vorlage gueltig ($($ui.Valid.Text))"
+		Assert-That ($ui.Valid.Text -like 'valid*') "Vorlage gueltig ($($ui.Valid.Text))"
 		Set-sobFieldValue $ui.Fields['Init'] 'Y'
-		Assert-That ($ui.Valid.Text -like '*Fehler*') 'Fehler wird live angezeigt'
+		Assert-That ($ui.Valid.Text -like '*error*') 'Fehler wird live angezeigt'
 		Assert-That ($ui.Issues.Rows.Count -ge 1 -and $ui.Issues.Rows[0].Cells[1].Value -eq 'Init') 'Pruefliste zeigt den Fehler'
 		Select-sobField 'Init'
-		Assert-That ($ui.Pages['Optionen'].Visible -and -not $ui.Pages['Grundlagen'].Visible) 'Sprung zum Feld zeigt die Kategorie'
+		Assert-That ($ui.Pages['Options'].Visible -and -not $ui.Pages['Basics'].Visible) 'Sprung zum Feld zeigt die Kategorie'
 		Assert-That ($ui.Form.BackColor.ToArgb() -eq $script:sobColors.Bg.ToArgb() -and $ui.Output.BackColor.ToArgb() -eq $script:sobColors.Editor.ToArgb()) 'dunkles Farbschema aktiv'
-		Assert-That ($ui.GroupCount['Optionen'] -eq 1) 'Kategorie zaehlt gesetzte Parameter'
+		Assert-That ($ui.GroupCount['Options'] -eq 1) 'Kategorie zaehlt gesetzte Parameter'
 		$ui.Formats['AgentJob'].Checked = $true
 		Assert-That ($ui.JobBox.Visible -and $ui.Output.Text -match 'sp_add_job') 'Agent-Job-Format'
+		$jobScript = $ui.Output.Text
 		Set-sobValues @{}
 		Assert-That ($ui.Output.Text -notmatch '@Databases') 'Zuruecksetzen leert alles'
+
+		# Oberflaeche durchgehend en-US: Beschriftungen, Knoepfe, Listen- und Kombinationsfeld-Eintraege,
+		# Spaltenkoepfe, Prueflisten-Meldungen, Tooltips, Hilfe- und Platzhaltertexte, erzeugtes Job-Skript
+		$germanPattern = '(?i)\b(und|nicht|der|die|das|auf|fuer|ueber|bitte|seite|datenbank\w*|pruef\w*|aender\w*|keine?|wird|ausfuehren|trockenlauf|protokoll|vorlage|zeitplan|verbindung|sicherung\w*|verzeichnis\w*|fehler|hinweis|gueltig|anlegen|speichern|laden|oder|nur|mit|bei)\b'
+		$uiTexts = New-Object System.Collections.Generic.List[string]
+		$collectTexts = {
+			param($c)
+			if ($c.Text -and $c -isnot [System.Windows.Forms.RichTextBox] -and $c -isnot [System.Windows.Forms.TextBox]) { $uiTexts.Add([string]$c.Text) }
+			$tt = $ui.Tip.GetToolTip($c); if ($tt) { $uiTexts.Add($tt) }
+			if ($c -is [System.Windows.Forms.ComboBox] -or $c -is [System.Windows.Forms.ListBox]) { foreach ($it in $c.Items) { $uiTexts.Add([string]$it) } }
+			if ($c -is [System.Windows.Forms.DataGridView]) {
+				foreach ($col in $c.Columns) { $uiTexts.Add([string]$col.HeaderText) }
+				foreach ($row in $c.Rows) { foreach ($cell in $row.Cells) { $uiTexts.Add([string]$cell.Value) } }
+			}
+			foreach ($k in $c.Controls) { & $collectTexts $k }
+		}
+		& $collectTexts $ui.Form
+		foreach ($f in $ui.Fields.Values) { Show-sobHelp $f.Def.Name; $uiTexts.Add($ui.Help.Text); $uiTexts.Add((Get-sobCue $f.Def)) }
+		foreach ($p in (Get-sobPreset).Keys) { Set-sobPreset $p; $uiTexts.Add($ui.Message.Text); foreach ($row in $ui.Issues.Rows) { $uiTexts.Add([string]$row.Cells[2].Value) } }
+		$jobLines = @($jobScript -split "`r?`n" | Where-Object { $_ -match '^\s*--|PRINT|RAISERROR|@description|@name =' })
+		$uiTexts.AddRange([string[]]$jobLines)
+		$germanHits = @($uiTexts | Where-Object { $_ -match $germanPattern } | Select-Object -Unique)
+		Assert-That ($germanHits.Count -eq 0) ("Oberflaeche en-US, {0} Texte geprueft{1}" -f $uiTexts.Count, $(if ($germanHits) { ': ' + ($germanHits -join ' | ') } else { '' }))
+		Set-sobValues @{}
+
+		# Datenbankauswahl mit gefuellten Listen: Dialog muss sich schliessen lassen (0.1.1.0 hing hier).
+		# Waechter beendet den Test, falls ShowDialog nicht zurueckkehrt.
+		$ui.Info = [pscustomobject]@{ Databases = @('master', 'model', 'msdb', 'Sales', 'Stage'); AvailabilityGroups = @() }
+		$script:pickerTexts = @()
+		if (-not ('SobTestWatchdog' -as [type])) {
+			Add-Type 'public static class SobTestWatchdog { static volatile bool armed; public static void Start(int ms, string msg) { armed = true; var t = new System.Threading.Thread(() => { System.Threading.Thread.Sleep(ms); if (armed) { System.Console.Error.WriteLine(msg); System.Environment.Exit(1); } }); t.IsBackground = true; t.Start(); } public static void Stop() { armed = false; } }'
+		}
+		[SobTestWatchdog]::Start(20000, '  FAIL  Datenbankauswahl haengt (ShowDialog kehrt nicht zurueck)')
+		$pt = New-Object System.Windows.Forms.Timer; $pt.Interval = 500
+		$pt.Add_Tick({
+				$this.Stop()
+				$dlg = @($script:sobUi.Form.OwnedForms)[0]
+				$walk = { param($c) if ($c.Text) { $script:pickerTexts += [string]$c.Text }; foreach ($k in $c.Controls) { & $walk $k } }
+				& $walk $dlg
+				$lists = @($dlg.Controls[0].Controls | Where-Object { $_ -is [System.Windows.Forms.CheckedListBox] })
+				$lists[0].SetItemChecked(3, $true)
+				$lists[1].SetItemChecked(4, $true)
+				$dlg.DialogResult = 'OK'
+			})
+		$pt.Start()
+		Show-sobDatabasePicker 'Databases'
+		[SobTestWatchdog]::Stop()
+		Assert-That ((Get-sobFieldValue $ui.Fields['Databases']) -eq 'Sales, -Stage') "Datenbankauswahl uebernimmt Ein-/Ausschluss ($(Get-sobFieldValue $ui.Fields['Databases']))"
+		$pickerHits = @($script:pickerTexts | Where-Object { $_ -match $germanPattern })
+		Assert-That ($pickerHits.Count -eq 0) ("Auswahldialog en-US{0}" -f $(if ($pickerHits) { ': ' + ($pickerHits -join ' | ') } else { '' }))
+		$ui.Info = $null
+		Set-sobValues @{}
 	} ${function:Assert-That}
 } finally { $form.Close(); $form.Dispose() }
 

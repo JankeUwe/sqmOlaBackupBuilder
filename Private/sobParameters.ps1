@@ -46,186 +46,186 @@ function Get-sobParameterDefinition {
 	[CmdletBinding()]
 	param()
 
-	$g1 = 'Grundlagen'
-	$g2 = 'Ziel & Aufbewahrung'
-	$g3 = 'Komprimierung & Performance'
-	$g4 = 'Verschluesselung'
-	$g5 = 'Bedingungen & Auswahl'
-	$g6 = 'Dateinamen & Verzeichnisse'
-	$g7 = 'Optionen'
-	$g8 = 'Drittanbieter-Software'
-	$g9 = 'Ausfuehrung'
+	$g1 = 'Basics'
+	$g2 = 'Destination & Retention'
+	$g3 = 'Compression & Performance'
+	$g4 = 'Encryption'
+	$g5 = 'Conditions & Selection'
+	$g6 = 'File Names & Directories'
+	$g7 = 'Options'
+	$g8 = 'Third-Party Software'
+	$g9 = 'Execution'
 
 	$defs = @(
 		# --- Grundlagen -----------------------------------------------------------------------
 		@{ Name = 'Databases'; Group = $g1; Type = 'Text'; Default = $null; Special = 'Databases'
-			Help = 'Datenbankauswahl. Schluesselwoerter SYSTEM_DATABASES, USER_DATABASES, ALL_DATABASES, AVAILABILITY_GROUP_DATABASES; Platzhalter %; Ausschluss mit -. Beispiel: USER_DATABASES, -Db1, -Test%. Entweder @Databases oder @AvailabilityGroups.' }
+			Help = 'Database selection. Keywords SYSTEM_DATABASES, USER_DATABASES, ALL_DATABASES, AVAILABILITY_GROUP_DATABASES; wildcard %; exclude with -. Example: USER_DATABASES, -Db1, -Test%. Use either @Databases or @AvailabilityGroups.' }
 		@{ Name = 'AvailabilityGroups'; Group = $g1; Type = 'Text'; Default = $null
-			Help = 'Alle Datenbanken der genannten Availability Groups sichern (ALL_AVAILABILITY_GROUPS, Namen, %, -Ausschluss). Schliesst @Databases aus.' }
+			Help = 'Back up all databases of the named availability groups (ALL_AVAILABILITY_GROUPS, names, %, -exclusion). Excludes @Databases.' }
 		@{ Name = 'BackupType'; Group = $g1; Type = 'Enum'; Default = $null; Values = @('FULL', 'DIFF', 'LOG'); Required = $true
-			Help = 'Art der Sicherung: FULL, DIFF oder LOG. Pflichtparameter.' }
+			Help = 'Backup type: FULL, DIFF or LOG. Required.' }
 		@{ Name = 'Verify'; Group = $g1; Type = 'YN'; Default = 'N'
-			Help = 'RESTORE VERIFYONLY nach der Sicherung.' }
+			Help = 'RESTORE VERIFYONLY after the backup.' }
 		@{ Name = 'Checksum'; Group = $g1; Type = 'YN'; Default = $null
-			Help = 'Pruefsummen beim Sichern bilden (WITH CHECKSUM). Ohne Angabe gilt die Serverkonfiguration.' }
+			Help = 'Compute checksums during the backup (WITH CHECKSUM). If not set, the server configuration applies.' }
 		@{ Name = 'CopyOnly'; Group = $g1; Type = 'YN'; Default = 'N'
-			Help = 'COPY_ONLY-Sicherung: unterbricht die Sicherungskette nicht.' }
+			Help = 'COPY_ONLY backup: does not break the backup chain.' }
 		@{ Name = 'ChangeBackupType'; Group = $g1; Type = 'YN'; Default = 'N'
-			Help = 'DIFF/LOG automatisch zu FULL (bzw. LOG zu DIFF/FULL) hochstufen, wenn keine passende Basissicherung existiert. Nur bei DIFF und LOG.' }
+			Help = 'Promote DIFF/LOG to FULL (or LOG to DIFF/FULL) automatically if no suitable base backup exists. DIFF and LOG only.' }
 		@{ Name = 'Description'; Group = $g1; Type = 'Text'; Default = $null
-			Help = 'Beschreibung des Backup-Sets (max. 255 Zeichen, LiteSpeed 128).' }
+			Help = 'Backup set description (max. 255 characters, LiteSpeed 128).' }
 		@{ Name = 'BackupSetName'; Group = $g1; Type = 'Text'; Default = $null
-			Help = 'Name des Backup-Sets (WITH NAME, max. 128 Zeichen).' }
+			Help = 'Backup set name (WITH NAME, max. 128 characters).' }
 
 		# --- Ziel & Aufbewahrung --------------------------------------------------------------
 		@{ Name = 'Directory'; Group = $g2; Type = 'Text'; Default = $null; Special = 'Folder'
-			Help = 'Sicherungsverzeichnis(se), mehrere mit Komma (Striping). Leer = Standard-Backupverzeichnis der Instanz. NUL = Sicherung ins Nichts (Test).' }
+			Help = 'Backup directory or directories, several separated by commas (striping). Empty = default backup directory of the instance. NUL = back up to nowhere (test).' }
 		@{ Name = 'CleanupTime'; Group = $g2; Type = 'Int'; Default = $null
-			Help = 'Alter in Stunden, ab dem alte Sicherungsdateien geloescht werden. Nicht bei URL. Beispiel: 168 = 7 Tage.' }
+			Help = 'Age in hours after which old backup files are deleted. Not with URL. Example: 168 = 7 days.' }
 		@{ Name = 'CleanupMode'; Group = $g2; Type = 'Enum'; Default = 'AFTER_BACKUP'; Values = @('BEFORE_BACKUP', 'AFTER_BACKUP')
-			Help = 'Alte Dateien vor oder nach der Sicherung loeschen.' }
+			Help = 'Delete old files before or after the backup.' }
 		@{ Name = 'MirrorDirectory'; Group = $g2; Type = 'Text'; Default = $null; Special = 'Folder'
-			Help = 'Spiegelverzeichnis (MIRROR TO, Enterprise Edition). Gleiche Anzahl Verzeichnisse wie @Directory.' }
+			Help = 'Mirror directory (MIRROR TO, Enterprise Edition). Same number of directories as @Directory.' }
 		@{ Name = 'MirrorCleanupTime'; Group = $g2; Type = 'Int'; Default = $null
-			Help = 'Aufbewahrung in Stunden fuer das Spiegelverzeichnis.' }
+			Help = 'Retention in hours for the mirror directory.' }
 		@{ Name = 'MirrorCleanupMode'; Group = $g2; Type = 'Enum'; Default = 'AFTER_BACKUP'; Values = @('BEFORE_BACKUP', 'AFTER_BACKUP')
-			Help = 'Spiegel-Dateien vor oder nach der Sicherung loeschen.' }
+			Help = 'Delete mirror files before or after the backup.' }
 		@{ Name = 'URL'; Group = $g2; Type = 'Text'; Default = $null
-			Help = 'Sicherung nach Azure Blob Storage oder S3 (https://... bzw. s3://...). Schliesst @Directory aus.' }
+			Help = 'Back up to Azure Blob Storage or S3 (https://... or s3://...). Excludes @Directory.' }
 		@{ Name = 'Credential'; Group = $g2; Type = 'Text'; Default = $null; Special = 'Credential'
-			Help = 'SQL-Server-Credential fuer den URL-Zugriff (Storage Account Key). Bei SAS/Managed Identity nicht noetig.' }
+			Help = 'SQL Server credential for URL access (storage account key). Not needed with SAS / managed identity.' }
 		@{ Name = 'MirrorURL'; Group = $g2; Type = 'Text'; Default = $null
-			Help = 'Spiegelziel fuer URL-Sicherungen.' }
+			Help = 'Mirror target for URL backups.' }
 		@{ Name = 'BackupOptions'; Group = $g2; Type = 'Text'; Default = $null
-			Help = 'Zusaetzliche BACKUP_OPTIONS als JSON (nur URL / S3), z.B. {"s3": {"region":"us-west-2"}}.' }
+			Help = 'Additional BACKUP_OPTIONS as JSON (URL / S3 only), e.g. {"s3": {"region":"us-west-2"}}.' }
 		@{ Name = 'ExpireDate'; Group = $g2; Type = 'Date'; Default = $null
-			Help = 'Ablaufdatum des Backup-Sets (nur LiteSpeed). Format yyyy-MM-dd oder yyyy-MM-dd HH:mm.' }
+			Help = 'Expiration date of the backup set (LiteSpeed only). Format yyyy-MM-dd or yyyy-MM-dd HH:mm.' }
 		@{ Name = 'RetainDays'; Group = $g2; Type = 'Int'; Default = $null
-			Help = 'Aufbewahrung in Tagen fuer das Backup-Set (nur LiteSpeed).' }
+			Help = 'Retention in days for the backup set (LiteSpeed only).' }
 
 		# --- Komprimierung & Performance ------------------------------------------------------
 		@{ Name = 'Compress'; Group = $g3; Type = 'YN'; Default = $null
-			Help = 'Sicherungskomprimierung. Ohne Angabe gilt die Serverkonfiguration (backup compression default).' }
+			Help = 'Backup compression. If not set, the server configuration applies (backup compression default).' }
 		@{ Name = 'CompressionAlgorithm'; Group = $g3; Type = 'Enum'; Default = $null; Values = @('MS_XPRESS', 'QAT_DEFLATE', 'ZSTD')
-			Help = 'Komprimierungsalgorithmus: MS_XPRESS / QAT_DEFLATE ab SQL 2022 (QAT nur Standard/Enterprise), ZSTD ab SQL 2025. Nicht mit Drittanbieter-Software.' }
+			Help = 'Compression algorithm: MS_XPRESS / QAT_DEFLATE from SQL 2022 (QAT Standard/Enterprise only), ZSTD from SQL 2025. Not with third-party software.' }
 		@{ Name = 'CompressionLevel'; Group = $g3; Type = 'Enum'; Default = $null; Values = @('LOW', 'MEDIUM', 'HIGH')
-			Help = 'Komprimierungsstufe fuer native Sicherung (ab SQL 2025).' }
+			Help = 'Compression level for native backups (SQL 2025 and later).' }
 		@{ Name = 'BlockSize'; Group = $g3; Type = 'Enum'; Default = $null; Values = @('512', '1024', '2048', '4096', '8192', '16384', '32768', '65536'); Numeric = $true
-			Help = 'Physische Blockgroesse in Byte.' }
+			Help = 'Physical block size in bytes.' }
 		@{ Name = 'BufferCount'; Group = $g3; Type = 'Int'; Default = $null
-			Help = 'Anzahl I/O-Puffer. Zusammen mit MaxTransferSize der wichtigste Tuning-Hebel; zu hohe Werte koennen Out-of-Memory verursachen.' }
+			Help = 'Number of I/O buffers. Together with MaxTransferSize the main tuning lever; values that are too high can cause out-of-memory errors.' }
 		@{ Name = 'MaxTransferSize'; Group = $g3; Type = 'Int'; Default = $null
-			Help = 'Groesste Transfereinheit in Byte, Vielfaches von 65536, max. 20971520 (20 MB). Typisch 4194304 (4 MB).' }
+			Help = 'Largest transfer unit in bytes, multiple of 65536, max. 20971520 (20 MB). Typically 4194304 (4 MB).' }
 		@{ Name = 'NumberOfFiles'; Group = $g3; Type = 'Int'; Default = $null
-			Help = 'Anzahl Sicherungsdateien (Striping), 1-64. Bei >1 muss der Dateiname {FileNumber} enthalten.' }
+			Help = 'Number of backup files (striping), 1-64. With more than 1, the file name must contain {FileNumber}.' }
 		@{ Name = 'MinBackupSizeForMultipleFiles'; Group = $g3; Type = 'Int'; Default = $null
-			Help = 'Erst ab dieser Sicherungsgroesse (MB) mehrere Dateien verwenden. Erfordert @NumberOfFiles.' }
+			Help = 'Use multiple files only from this backup size (MB) on. Requires @NumberOfFiles.' }
 		@{ Name = 'MaxFileSize'; Group = $g3; Type = 'Int'; Default = $null
-			Help = 'Maximale Dateigroesse in MB - Anzahl Dateien wird daraus berechnet. Schliesst @NumberOfFiles aus.' }
+			Help = 'Maximum file size in MB; the number of files is calculated from it. Excludes @NumberOfFiles.' }
 		@{ Name = 'AdaptiveCompression'; Group = $g3; Type = 'Enum'; Default = $null; Values = @('SIZE', 'SPEED')
-			Help = 'Adaptive Komprimierung (nur LiteSpeed).' }
+			Help = 'Adaptive compression (LiteSpeed only).' }
 		@{ Name = 'CompressionLevelNumeric'; Group = $g3; Type = 'Int'; Default = $null
-			Help = 'Numerische Stufe fuer Drittanbieter: LiteSpeed 0-8, SQL Backup 0-4, SQLsafe 1-4.' }
+			Help = 'Numeric level for third-party software: LiteSpeed 0-8, SQL Backup 0-4, SQLsafe 1-4.' }
 		@{ Name = 'Threads'; Group = $g3; Type = 'Int'; Default = $null
-			Help = 'Anzahl Threads (nur LiteSpeed 1-32, SQL Backup 2-32, SQLsafe 1-64).' }
+			Help = 'Number of threads (only LiteSpeed 1-32, SQL Backup 2-32, SQLsafe 1-64).' }
 		@{ Name = 'Throttle'; Group = $g3; Type = 'Int'; Default = $null
-			Help = 'Maximale CPU-Nutzung in Prozent 1-100 (nur LiteSpeed).' }
+			Help = 'Maximum CPU usage in percent, 1-100 (LiteSpeed only).' }
 
 		# --- Verschluesselung -----------------------------------------------------------------
 		@{ Name = 'Encrypt'; Group = $g4; Type = 'YN'; Default = 'N'
-			Help = 'Sicherung verschluesseln. Nativ: Algorithmus plus Serverzertifikat ODER asymmetrischer Schluessel.' }
+			Help = 'Encrypt the backup. Native: algorithm plus server certificate OR asymmetric key.' }
 		@{ Name = 'EncryptionAlgorithm'; Group = $g4; Type = 'Enum'; Default = $null
 			Values = @('AES_128', 'AES_192', 'AES_256', 'TRIPLE_DES_3KEY', 'RC2_40', 'RC2_56', 'RC2_112', 'RC2_128', 'RC4_128')
-			Help = 'Nativ: AES_128/192/256, TRIPLE_DES_3KEY. LiteSpeed zusaetzlich RC2/RC4. SQL Backup/SQLsafe: AES_128/256.' }
+			Help = 'Native: AES_128/192/256, TRIPLE_DES_3KEY. LiteSpeed also RC2/RC4. SQL Backup/SQLsafe: AES_128/256.' }
 		@{ Name = 'ServerCertificate'; Group = $g4; Type = 'Text'; Default = $null; Special = 'Certificate'
-			Help = 'Zertifikat in master (sys.certificates) fuer native Verschluesselung.' }
+			Help = 'Certificate in master (sys.certificates) for native encryption.' }
 		@{ Name = 'ServerAsymmetricKey'; Group = $g4; Type = 'Text'; Default = $null; Special = 'AsymmetricKey'
-			Help = 'Asymmetrischer Schluessel in master (EKM) fuer native Verschluesselung.' }
+			Help = 'Asymmetric key in master (EKM) for native encryption.' }
 		@{ Name = 'EncryptionKey'; Group = $g4; Type = 'Text'; Default = $null; Secret = $true
-			Help = 'Schluessel/Passwort fuer Drittanbieter-Verschluesselung. Achtung: steht im Klartext im Befehl.' }
+			Help = 'Key/password for third-party encryption. Caution: it appears in plain text in the command.' }
 
 		# --- Bedingungen & Auswahl ------------------------------------------------------------
 		@{ Name = 'Updateability'; Group = $g5; Type = 'Enum'; Default = 'ALL'; Values = @('READ_ONLY', 'READ_WRITE', 'ALL')
-			Help = 'Nur schreibgeschuetzte, nur beschreibbare oder alle Datenbanken.' }
+			Help = 'Read-only, read-write or all databases.' }
 		@{ Name = 'OverrideBackupPreference'; Group = $g5; Type = 'YN'; Default = 'N'
-			Help = 'AG-Sicherungspraeferenz (automated_backup_preference) ignorieren.' }
+			Help = 'Ignore the AG backup preference (automated_backup_preference).' }
 		@{ Name = 'ExcludeLogShippedFromLogBackup'; Group = $g5; Type = 'YN'; Default = 'Y'
-			Help = 'Log-Shipping-Datenbanken von LOG-Sicherungen ausnehmen.' }
+			Help = 'Exclude log shipping databases from LOG backups.' }
 		@{ Name = 'MinModificationLevel'; Group = $g5; Type = 'Int'; Default = $null
-			Help = 'DIFF nur bis zu diesem Aenderungsgrad (%), darueber FULL. Nur DIFF mit ChangeBackupType = Y.' }
+			Help = 'DIFF only up to this modification level (%), above it FULL. Only DIFF with ChangeBackupType = Y.' }
 		@{ Name = 'MinDatabaseSizeForDifferentialBackup'; Group = $g5; Type = 'Int'; Default = $null
-			Help = 'Datenbanken unter dieser Groesse (MB) voll statt differenziell sichern. Nur DIFF.' }
+			Help = 'Back up databases below this size (MB) as FULL instead of DIFF. DIFF only.' }
 		@{ Name = 'MinLogSizeSinceLastLogBackup'; Group = $g5; Type = 'Int'; Default = $null
-			Help = 'LOG nur, wenn seit der letzten Log-Sicherung mindestens so viel Log (MB) entstanden ist. Nur zusammen mit MinTimeSinceLastLogBackup.' }
+			Help = 'LOG only if at least this much log (MB) was generated since the last log backup. Only together with MinTimeSinceLastLogBackup.' }
 		@{ Name = 'MinTimeSinceLastLogBackup'; Group = $g5; Type = 'Int'; Default = $null
-			Help = '... oder wenn die letzte Log-Sicherung mindestens so lange (Sekunden) her ist. Nur zusammen mit MinLogSizeSinceLastLogBackup.' }
+			Help = '... or if the last log backup is at least this long ago (seconds). Only together with MinLogSizeSinceLastLogBackup.' }
 		@{ Name = 'AllowNonCopyOnlyBackupsOnForwarder'; Group = $g5; Type = 'YN'; Default = 'N'
-			Help = 'Nicht-COPY_ONLY-Sicherungen auf dem Forwarder einer Distributed AG erlauben.' }
+			Help = 'Allow non-COPY_ONLY backups on the forwarder of a distributed AG.' }
 
 		# --- Dateinamen & Verzeichnisse -------------------------------------------------------
 		@{ Name = 'DirectoryStructure'; Group = $g6; Type = 'Text'; Default = '{ServerName}${InstanceName}{DirectorySeparator}{DatabaseName}{DirectorySeparator}{BackupType}_{Partial}_{CopyOnly}'; Special = 'Token'
-			Help = 'Verzeichnisstruktur unterhalb von @Directory. Leer lassen = Ola-Standard. CleanupTime braucht {DatabaseName} und {BackupType}.' }
+			Help = 'Directory structure below @Directory. Empty = Ola default. CleanupTime needs {DatabaseName} and {BackupType}.' }
 		@{ Name = 'AvailabilityGroupDirectoryStructure'; Group = $g6; Type = 'Text'; Default = '{ClusterName}${AvailabilityGroupName}{DirectorySeparator}{DatabaseName}{DirectorySeparator}{BackupType}_{Partial}_{CopyOnly}'; Special = 'Token'
-			Help = 'Verzeichnisstruktur fuer AG-Datenbanken.' }
+			Help = 'Directory structure for AG databases.' }
 		@{ Name = 'DirectoryStructureCase'; Group = $g6; Type = 'Enum'; Default = $null; Values = @('LOWER', 'UPPER')
-			Help = 'Verzeichnisnamen in Klein- oder Grossbuchstaben.' }
+			Help = 'Directory names in lower or upper case.' }
 		@{ Name = 'FileName'; Group = $g6; Type = 'Text'; Default = '{ServerName}${InstanceName}_{DatabaseName}_{BackupType}_{Partial}_{CopyOnly}_{Year}{Month}{Day}_{Hour}{Minute}{Second}_{FileNumber}.{FileExtension}'; Special = 'Token'
-			Help = 'Dateinamensschema. Muss auf .{FileExtension} enden, keine Pfadtrenner.' }
+			Help = 'File name pattern. Must end with .{FileExtension}, no path separators.' }
 		@{ Name = 'AvailabilityGroupFileName'; Group = $g6; Type = 'Text'; Default = '{ClusterName}${AvailabilityGroupName}_{DatabaseName}_{BackupType}_{Partial}_{CopyOnly}_{Year}{Month}{Day}_{Hour}{Minute}{Second}_{FileNumber}.{FileExtension}'; Special = 'Token'
-			Help = 'Dateinamensschema fuer AG-Datenbanken.' }
+			Help = 'File name pattern for AG databases.' }
 		@{ Name = 'FileNameCase'; Group = $g6; Type = 'Enum'; Default = $null; Values = @('LOWER', 'UPPER')
-			Help = 'Dateinamen in Klein- oder Grossbuchstaben.' }
+			Help = 'File names in lower or upper case.' }
 		@{ Name = 'TokenTimezone'; Group = $g6; Type = 'Enum'; Default = 'LOCAL'; Values = @('LOCAL', 'UTC')
-			Help = 'Zeitzone fuer die Datums-/Zeit-Tokens.' }
+			Help = 'Time zone for the date/time tokens.' }
 		@{ Name = 'FileExtensionFull'; Group = $g6; Type = 'Text'; Default = $null
-			Help = 'Dateiendung fuer FULL ohne Punkt (Standard bak).' }
+			Help = 'File extension for FULL without a dot (default bak).' }
 		@{ Name = 'FileExtensionDiff'; Group = $g6; Type = 'Text'; Default = $null
-			Help = 'Dateiendung fuer DIFF ohne Punkt (Standard bak).' }
+			Help = 'File extension for DIFF without a dot (default bak).' }
 		@{ Name = 'FileExtensionLog'; Group = $g6; Type = 'Text'; Default = $null
-			Help = 'Dateiendung fuer LOG ohne Punkt (Standard trn).' }
+			Help = 'File extension for LOG without a dot (default trn).' }
 		@{ Name = 'DirectoryCheck'; Group = $g6; Type = 'YN'; Default = 'Y'
-			Help = 'Vor der Sicherung pruefen, ob die Verzeichnisse existieren.' }
+			Help = 'Check before the backup that the directories exist.' }
 
 		# --- Optionen -------------------------------------------------------------------------
 		@{ Name = 'ReadWriteFileGroups'; Group = $g7; Type = 'YN'; Default = 'N'
-			Help = 'Partielle Sicherung nur der beschreibbaren Dateigruppen. Nicht bei LOG.' }
+			Help = 'Partial backup of the read-write filegroups only. Not with LOG.' }
 		@{ Name = 'NoRecovery'; Group = $g7; Type = 'YN'; Default = 'N'
-			Help = 'Tail-Log-Sicherung WITH NORECOVERY (Datenbank geht in RESTORING). Nur LOG.' }
+			Help = 'Tail-log backup WITH NORECOVERY (the database goes into RESTORING). LOG only.' }
 		@{ Name = 'Init'; Group = $g7; Type = 'YN'; Default = 'N'
-			Help = 'Vorhandene Backup-Sets in der Datei ueberschreiben (WITH INIT). Nicht bei LOG.' }
+			Help = 'Overwrite existing backup sets in the file (WITH INIT). Not with LOG.' }
 		@{ Name = 'Format'; Group = $g7; Type = 'YN'; Default = 'N'
-			Help = 'Medium neu formatieren (WITH FORMAT). Nicht bei LOG.' }
+			Help = 'Reformat the media (WITH FORMAT). Not with LOG.' }
 		@{ Name = 'Stats'; Group = $g7; Type = 'Int'; Default = $null
-			Help = 'Fortschrittsmeldung alle n Prozent (WITH STATS), 1-100.' }
+			Help = 'Progress message every n percent (WITH STATS), 1-100.' }
 		@{ Name = 'ObjectLevelRecoveryMap'; Group = $g7; Type = 'YN'; Default = 'N'
-			Help = 'Object Level Recovery Map erzeugen (nur LiteSpeed, nicht LOG).' }
+			Help = 'Create an object level recovery map (LiteSpeed only, not with LOG).' }
 
 		# --- Drittanbieter --------------------------------------------------------------------
 		@{ Name = 'BackupSoftware'; Group = $g8; Type = 'Enum'; Default = $null; Values = @('LITESPEED', 'SQLBACKUP', 'SQLSAFE', 'DATA_DOMAIN_BOOST')
-			Help = 'Drittanbieter-Sicherungssoftware. Leer = native SQL-Server-Sicherung.' }
+			Help = 'Third-party backup software. Empty = native SQL Server backup.' }
 		@{ Name = 'DataDomainBoostHost'; Group = $g8; Type = 'Text'; Default = $null
-			Help = 'Data Domain Boost: Hostname (Pflicht bei DATA_DOMAIN_BOOST).' }
+			Help = 'Data Domain Boost: host name (required with DATA_DOMAIN_BOOST).' }
 		@{ Name = 'DataDomainBoostUser'; Group = $g8; Type = 'Text'; Default = $null
-			Help = 'Data Domain Boost: Benutzer (Pflicht bei DATA_DOMAIN_BOOST).' }
+			Help = 'Data Domain Boost: user (required with DATA_DOMAIN_BOOST).' }
 		@{ Name = 'DataDomainBoostDevicePath'; Group = $g8; Type = 'Text'; Default = $null
-			Help = 'Data Domain Boost: Device-Pfad (Pflicht bei DATA_DOMAIN_BOOST).' }
+			Help = 'Data Domain Boost: device path (required with DATA_DOMAIN_BOOST).' }
 		@{ Name = 'DataDomainBoostLockboxPath'; Group = $g8; Type = 'Text'; Default = $null
-			Help = 'Data Domain Boost: Lockbox-Pfad.' }
+			Help = 'Data Domain Boost: lockbox path.' }
 		@{ Name = 'DataDomainBoostNoOutputTable'; Group = $g8; Type = 'YN'; Default = 'N'
-			Help = 'Data Domain Boost: keine Ausgabetabelle erzeugen.' }
+			Help = 'Data Domain Boost: do not create an output table.' }
 
 		# --- Ausfuehrung ----------------------------------------------------------------------
 		@{ Name = 'DatabaseOrder'; Group = $g9; Type = 'Enum'; Default = $null
 			Values = @('DATABASE_NAME_ASC', 'DATABASE_NAME_DESC', 'DATABASE_SIZE_ASC', 'DATABASE_SIZE_DESC', 'LOG_SIZE_SINCE_LAST_LOG_BACKUP_ASC', 'LOG_SIZE_SINCE_LAST_LOG_BACKUP_DESC')
-			Help = 'Reihenfolge, in der die Datenbanken gesichert werden.' }
+			Help = 'Order in which the databases are backed up.' }
 		@{ Name = 'DatabasesInParallel'; Group = $g9; Type = 'YN'; Default = 'N'
-			Help = 'Mehrere Jobs teilen sich die Datenbanken ueber eine Queue (braucht dbo.Queue/QueueDatabase).' }
+			Help = 'Several jobs share the databases through a queue (needs dbo.Queue/QueueDatabase).' }
 		@{ Name = 'StringDelimiter'; Group = $g9; Type = 'Text'; Default = ','
-			Help = 'Trennzeichen fuer Listen in @Databases, @Directory usw. (genau ein Zeichen).' }
+			Help = 'Delimiter for lists in @Databases, @Directory etc. (exactly one character).' }
 		@{ Name = 'LogToTable'; Group = $g9; Type = 'YN'; Default = 'N'
-			Help = 'Befehle in dbo.CommandLog protokollieren. Dringend empfohlen.' }
+			Help = 'Log the commands to dbo.CommandLog. Strongly recommended.' }
 		@{ Name = 'Execute'; Group = $g9; Type = 'YN'; Default = 'Y'
-			Help = 'N = nur Befehle ausgeben, nichts ausfuehren (Trockenlauf).' }
+			Help = 'N = only print the commands, execute nothing (dry run).' }
 	)
 
 	foreach ($d in $defs) {

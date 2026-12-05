@@ -122,7 +122,7 @@ try {
 # ---------------------------------------------------------------------------
 $shortcutName = 'sqmOlaBackupBuilder.lnk'
 if ($importOk) {
-    Write-Host "Legt Startmenue-Eintrag an..." -ForegroundColor Cyan
+    Write-Host "Creating Start menu entry..." -ForegroundColor Cyan
     try {
         $menuDir  = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs'
         $otherLnk = Join-Path ([Environment]::GetFolderPath('Programs')) $shortcutName
@@ -138,14 +138,14 @@ if ($importOk) {
         $shortcut.TargetPath       = $psExe
         $shortcut.Arguments        = "-NoProfile -STA -ExecutionPolicy Bypass -WindowStyle Hidden -Command `"Import-Module '$psd1Installed'; Show-sqmOlaBackupGui`""
         $shortcut.WorkingDirectory = [Environment]::GetFolderPath('UserProfile')
-        $shortcut.Description      = 'sqmOlaBackupBuilder - Ola-Hallengren-Backupbefehle per GUI zusammenstellen'
+        $shortcut.Description      = 'sqmOlaBackupBuilder - build Ola Hallengren backup commands in a GUI'
         $iconInstalled             = Join-Path $Destination 'Assets\sqmOlaBackupBuilder.ico'
         $shortcut.IconLocation     = if (Test-Path $iconInstalled) { "$iconInstalled,0" } else { "$env:SystemRoot\System32\imageres.dll,109" }
         $shortcut.Save()
-        Write-Host "Startmenue-Eintrag angelegt: $shortcutPath" -ForegroundColor Green
+        Write-Host "Start menu entry created: $shortcutPath" -ForegroundColor Green
     } catch {
-        Write-Warning "Startmenue-Eintrag konnte nicht angelegt werden: $_"
-        Write-Warning "Die GUI laesst sich trotzdem starten: Show-sqmOlaBackupGui"
+        Write-Warning "Could not create the Start menu entry: $_"
+        Write-Warning "The GUI can still be started with: Show-sqmOlaBackupGui"
     }
 }
 
@@ -154,9 +154,9 @@ if ($importOk) {
 # ---------------------------------------------------------------------------
 if ($importOk) {
     Write-Host ""
-    Write-Host "Naechste Schritte:" -ForegroundColor Cyan
-    Write-Host "  Startmenue > 'sqmOlaBackupBuilder'                         # GUI per Klick" -ForegroundColor Gray
+    Write-Host "Next steps:" -ForegroundColor Cyan
+    Write-Host "  Start menu > 'sqmOlaBackupBuilder'                         # GUI by click" -ForegroundColor Gray
     Write-Host "  Show-sqmOlaBackupGui                                       # GUI" -ForegroundColor Gray
-    Write-Host "  Show-sqmOlaBackupGui -SqlInstance SQL01                    # GUI, direkt verbinden" -ForegroundColor Gray
-    Write-Host "  Get-Help New-sqmOlaBackupCommand -Examples                 # Generator per Skript" -ForegroundColor Gray
+    Write-Host "  Show-sqmOlaBackupGui -SqlInstance SQL01                    # GUI, connect right away" -ForegroundColor Gray
+    Write-Host "  Get-Help New-sqmOlaBackupCommand -Examples                 # generator for scripts" -ForegroundColor Gray
 }

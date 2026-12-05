@@ -32,11 +32,13 @@ Show-sqmOlaBackupGui -SqlInstance SQL01         # connect right away
 
 - **Visual Studio dark theme** like the other powershelldba.de tools, with VS-style syntax
   highlighting of the generated command.
-- **All parameters in 9 categories** (navigation list like the Visual Studio options dialog): basics, target and retention, compression and performance,
-  encryption, conditions, file names and directories, options, third-party software, execution.
-  Fields left at "(Standard)" or empty are not written, so the procedure default applies.
+- **All parameters in 9 categories** (navigation list like the Visual Studio options dialog): Basics, Destination & Retention,
+  Compression & Performance, Encryption, Conditions & Selection, File Names & Directories, Options,
+  Third-Party Software, Execution. Fields left at "(default)" or empty are not written, so the procedure default applies.
   Set parameters are shown in bold, each category shows how many are set.
-- **Help** for the focused field below the tabs, plus tooltips.
+- **Help** for the focused field below the field list, plus tooltips.
+- **English (en-US) user interface** throughout: labels, messages, validation findings and the
+  generated job script.
 - **Pickers**: database / availability group selection with keywords, include and exclude
   lists (after connecting), folder picker, token menu for `@DirectoryStructure` and `@FileName`.
 - **Presets**: user databases FULL / DIFF / LOG, system databases, ad-hoc COPY_ONLY,
@@ -55,7 +57,7 @@ Show-sqmOlaBackupGui -SqlInstance SQL01         # connect right away
   certificates, asymmetric keys and credentials as dropdowns, detected Ola version.
   - **Dry run**: runs the command with `@Execute = 'N'`. Ola then checks the server dependent
     rules too (edition, version, directories, certificates) and only prints the BACKUP commands.
-  - **Create job** directly on the server after a confirmation prompt.
+  - **Create job...** directly on the server after a confirmation prompt.
 - Copy, save as file (UTF-8 with BOM), save and load the whole configuration as JSON
   (`@EncryptionKey` is deliberately never saved).
 

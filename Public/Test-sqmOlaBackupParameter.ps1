@@ -1,15 +1,15 @@
 ﻿function Test-sqmOlaBackupParameter {
 	<#
 	.SYNOPSIS
-		Prueft eine DatabaseBackup-Parameterkombination offline gegen Olas Regeln.
+		Checks a DatabaseBackup parameter combination offline against Ola's rules.
 
 	.DESCRIPTION
-		Bildet die serverunabhaengigen Pruefungen aus dem Parameterblock von dbo.DatabaseBackup nach
-		(Version 2026-06-29), damit Fehler schon beim Zusammenklicken auffallen und nicht erst im
-		Agent-Job. Serverabhaengiges (Edition, Version, vorhandene Zertifikate/Credentials) prueft
-		erst der Trockenlauf mit @Execute = 'N' gegen die Instanz.
+		Reproduces the server-independent checks from the parameter block of dbo.DatabaseBackup
+		(version 2026-06-29), so mistakes show up while the call is built and not only in the
+		Agent job. Server-dependent rules (edition, version, existing certificates/credentials) are
+		checked by the dry run with @Execute = 'N' against the instance.
 
-		Ausgabe: Objekte mit Severity (Error/Warning), Parameter und Message. Leere Ausgabe = ok.
+		Output: objects with Severity (Error/Warning), Parameter and Message. No output = ok.
 
 	.EXAMPLE
 		Test-sqmOlaBackupParameter -Parameter @{ Databases = 'USER_DATABASES'; BackupType = 'LOG'; Init = 'Y' }
@@ -40,226 +40,226 @@
 		if (-not (& $has $d.Name)) { continue }
 		$v = $P[$d.Name]
 		if ($d.Type -eq 'Int') {
-			$x = 0L; if (-not [long]::TryParse($v, [ref]$x)) { & $err $d.Name "'$v' ist keine Ganzzahl." }
+			$x = 0L; if (-not [long]::TryParse($v, [ref]$x)) { & $err $d.Name "'$v' is not an integer." }
 		} elseif ($d.Type -eq 'Date') {
-			if (-not (ConvertTo-sobDate $v)) { & $err $d.Name "'$v' ist kein gueltiges Datum (yyyy-MM-dd [HH:mm])." }
+			if (-not (ConvertTo-sobDate $v)) { & $err $d.Name "'$v' is not a valid date (yyyy-MM-dd [HH:mm])." }
 		} elseif ($d.Type -eq 'YN') {
-			if ($v -notin 'Y', 'N') { & $err $d.Name 'Nur Y oder N erlaubt.' }
+			if ($v -notin 'Y', 'N') { & $err $d.Name 'Only Y or N allowed.' }
 		} elseif ($d.Type -eq 'Enum') {
-			if ($v -notin $d.Values) { & $err $d.Name ("Ungueltiger Wert. Erlaubt: {0}" -f ($d.Values -join ', ')) }
+			if ($v -notin $d.Values) { & $err $d.Name ("Invalid value. Allowed: {0}" -f ($d.Values -join ', ')) }
 		}
 	}
 
 	# Auswahl
-	if (-not $bt) { & $err 'BackupType' 'Pflichtparameter: FULL, DIFF oder LOG waehlen.' }
-	if (-not (& $has 'Databases') -and -not (& $has 'AvailabilityGroups')) { & $err 'Databases' '@Databases oder @AvailabilityGroups angeben.' }
-	if ((& $has 'Databases') -and (& $has 'AvailabilityGroups')) { & $err 'AvailabilityGroups' '@Databases und @AvailabilityGroups schliessen sich aus.' }
+	if (-not $bt) { & $err 'BackupType' 'Required: choose FULL, DIFF or LOG.' }
+	if (-not (& $has 'Databases') -and -not (& $has 'AvailabilityGroups')) { & $err 'Databases' 'Specify @Databases or @AvailabilityGroups.' }
+	if ((& $has 'Databases') -and (& $has 'AvailabilityGroups')) { & $err 'AvailabilityGroups' '@Databases and @AvailabilityGroups are mutually exclusive.' }
 
 	# Grundlagen
-	if ((& $yes 'ChangeBackupType') -and $bt -and $bt -notin 'DIFF', 'LOG') { & $err 'ChangeBackupType' 'Nur bei BackupType DIFF oder LOG.' }
-	if ((& $yes 'Verify') -and $sw -eq 'DATA_DOMAIN_BOOST') { & $err 'Verify' 'Verify wird mit DATA_DOMAIN_BOOST nicht unterstuetzt.' }
-	if ((& $yes 'Verify') -and $sw -eq 'SQLSAFE' -and (& $yes 'Encrypt')) { & $err 'Verify' 'Verify mit SQLsafe-Verschluesselung nicht unterstuetzt.' }
-	if ((& $yes 'Verify') -and (& $val 'Directory') -eq 'NUL') { & $err 'Verify' 'Verify bei Directory = NUL nicht moeglich.' }
-	if ((& $has 'Description') -and (& $val 'Description').Length -gt 255) { & $err 'Description' 'Maximal 255 Zeichen.' }
-	if ($sw -eq 'LITESPEED' -and (& $has 'Description') -and (& $val 'Description').Length -gt 128) { & $err 'Description' 'LiteSpeed: maximal 128 Zeichen.' }
-	if ((& $has 'BackupSetName') -and (& $val 'BackupSetName').Length -gt 128) { & $err 'BackupSetName' 'Maximal 128 Zeichen.' }
+	if ((& $yes 'ChangeBackupType') -and $bt -and $bt -notin 'DIFF', 'LOG') { & $err 'ChangeBackupType' 'Only with BackupType DIFF or LOG.' }
+	if ((& $yes 'Verify') -and $sw -eq 'DATA_DOMAIN_BOOST') { & $err 'Verify' 'Verify is not supported with DATA_DOMAIN_BOOST.' }
+	if ((& $yes 'Verify') -and $sw -eq 'SQLSAFE' -and (& $yes 'Encrypt')) { & $err 'Verify' 'Verify is not supported with SQLsafe encryption.' }
+	if ((& $yes 'Verify') -and (& $val 'Directory') -eq 'NUL') { & $err 'Verify' 'Verify is not possible with Directory = NUL.' }
+	if ((& $has 'Description') -and (& $val 'Description').Length -gt 255) { & $err 'Description' 'Maximum 255 characters.' }
+	if ($sw -eq 'LITESPEED' -and (& $has 'Description') -and (& $val 'Description').Length -gt 128) { & $err 'Description' 'LiteSpeed: maximum 128 characters.' }
+	if ((& $has 'BackupSetName') -and (& $val 'BackupSetName').Length -gt 128) { & $err 'BackupSetName' 'Maximum 128 characters.' }
 
 	# Ziel
 	$url = & $has 'URL'
-	if ($url -and (& $has 'Directory')) { & $err 'URL' '@URL und @Directory schliessen sich aus.' }
-	if ($url -and (& $has 'MirrorDirectory')) { & $err 'URL' '@URL und @MirrorDirectory schliessen sich aus.' }
-	if ($url -and $sw) { & $err 'URL' 'URL-Sicherung nicht mit Drittanbieter-Software.' }
-	if ((& $has 'Credential') -and -not $url) { & $err 'Credential' '@Credential nur zusammen mit @URL.' }
-	if ((& $has 'MirrorURL') -and -not $url) { & $err 'MirrorURL' '@MirrorURL nur zusammen mit @URL.' }
-	if ((& $has 'MirrorURL') -and ((& $has 'Directory') -or (& $has 'MirrorDirectory'))) { & $err 'MirrorURL' '@MirrorURL nicht zusammen mit Verzeichnissen.' }
-	if ((& $has 'MirrorURL') -and $sw) { & $err 'MirrorURL' '@MirrorURL nicht mit Drittanbieter-Software.' }
-	if ((& $has 'BackupOptions') -and -not $url) { & $err 'BackupOptions' '@BackupOptions nur zusammen mit @URL.' }
-	if ((& $has 'CleanupTime') -and $url) { & $err 'CleanupTime' 'CleanupTime wird bei URL-Sicherung nicht unterstuetzt.' }
-	if ((& $has 'CleanupTime') -and (& $val 'Directory') -eq 'NUL') { & $err 'CleanupTime' 'CleanupTime bei Directory = NUL sinnlos.' }
-	$x = & $int 'CleanupTime'; if ($null -ne $x -and $x -lt 0) { & $err 'CleanupTime' 'Darf nicht negativ sein.' }
-	if ((& $has 'MirrorCleanupTime') -and -not (& $has 'MirrorDirectory')) { & $err 'MirrorCleanupTime' 'Nur zusammen mit @MirrorDirectory.' }
+	if ($url -and (& $has 'Directory')) { & $err 'URL' '@URL and @Directory are mutually exclusive.' }
+	if ($url -and (& $has 'MirrorDirectory')) { & $err 'URL' '@URL and @MirrorDirectory are mutually exclusive.' }
+	if ($url -and $sw) { & $err 'URL' 'URL backups are not possible with third-party software.' }
+	if ((& $has 'Credential') -and -not $url) { & $err 'Credential' '@Credential only together with @URL.' }
+	if ((& $has 'MirrorURL') -and -not $url) { & $err 'MirrorURL' '@MirrorURL only together with @URL.' }
+	if ((& $has 'MirrorURL') -and ((& $has 'Directory') -or (& $has 'MirrorDirectory'))) { & $err 'MirrorURL' '@MirrorURL cannot be combined with directories.' }
+	if ((& $has 'MirrorURL') -and $sw) { & $err 'MirrorURL' '@MirrorURL is not possible with third-party software.' }
+	if ((& $has 'BackupOptions') -and -not $url) { & $err 'BackupOptions' '@BackupOptions only together with @URL.' }
+	if ((& $has 'CleanupTime') -and $url) { & $err 'CleanupTime' 'CleanupTime is not supported for URL backups.' }
+	if ((& $has 'CleanupTime') -and (& $val 'Directory') -eq 'NUL') { & $err 'CleanupTime' 'CleanupTime makes no sense with Directory = NUL.' }
+	$x = & $int 'CleanupTime'; if ($null -ne $x -and $x -lt 0) { & $err 'CleanupTime' 'Must not be negative.' }
+	if ((& $has 'MirrorCleanupTime') -and -not (& $has 'MirrorDirectory')) { & $err 'MirrorCleanupTime' 'Only together with @MirrorDirectory.' }
 	if ((& $has 'MirrorDirectory') -and (& $has 'Directory')) {
 		$dc = @((& $val 'Directory').Split(',')).Count; $mc = @((& $val 'MirrorDirectory').Split(',')).Count
-		if ($dc -ne $mc) { & $err 'MirrorDirectory' "Gleiche Anzahl Verzeichnisse wie @Directory noetig ($dc vs. $mc)." }
+		if ($dc -ne $mc) { & $err 'MirrorDirectory' "Needs the same number of directories as @Directory ($dc vs. $mc)." }
 	}
-	if ((& $has 'ExpireDate') -and $sw -ne 'LITESPEED') { & $err 'ExpireDate' 'Nur mit BackupSoftware = LITESPEED.' }
-	if ((& $has 'RetainDays') -and $sw -ne 'LITESPEED') { & $err 'RetainDays' 'Nur mit BackupSoftware = LITESPEED.' }
+	if ((& $has 'ExpireDate') -and $sw -ne 'LITESPEED') { & $err 'ExpireDate' 'Only with BackupSoftware = LITESPEED.' }
+	if ((& $has 'RetainDays') -and $sw -ne 'LITESPEED') { & $err 'RetainDays' 'Only with BackupSoftware = LITESPEED.' }
 	if ((& $has 'CleanupTime') -and -not $url) {
 		$ds = & $val 'DirectoryStructure'
 		if ($ds) {
-			if ($ds -notlike '*{DatabaseName}*') { & $err 'DirectoryStructure' 'Bei CleanupTime muss {DatabaseName} enthalten sein.' }
-			if ($ds -notlike '*{BackupType}*') { & $err 'DirectoryStructure' 'Bei CleanupTime muss {BackupType} enthalten sein.' }
-			if ((& $yes 'CopyOnly') -and $ds -notlike '*{CopyOnly}*') { & $err 'DirectoryStructure' 'Bei CleanupTime + CopyOnly muss {CopyOnly} enthalten sein.' }
+			if ($ds -notlike '*{DatabaseName}*') { & $err 'DirectoryStructure' 'With CleanupTime it must contain {DatabaseName}.' }
+			if ($ds -notlike '*{BackupType}*') { & $err 'DirectoryStructure' 'With CleanupTime it must contain {BackupType}.' }
+			if ((& $yes 'CopyOnly') -and $ds -notlike '*{CopyOnly}*') { & $err 'DirectoryStructure' 'With CleanupTime + CopyOnly it must contain {CopyOnly}.' }
 		}
 	}
 	if (-not (& $has 'CleanupTime') -and -not $url -and (& $val 'Directory') -ne 'NUL' -and -not (& $yes 'CopyOnly')) {
-		& $warn 'CleanupTime' 'Keine CleanupTime: alte Sicherungsdateien werden nie geloescht.'
+		& $warn 'CleanupTime' 'No CleanupTime: old backup files are never deleted.'
 	}
 
 	# Komprimierung
-	if ((& $yes 'Compress') -and $sw -and $null -ne (& $int 'CompressionLevelNumeric') -and (& $int 'CompressionLevelNumeric') -eq 0) { & $err 'Compress' 'Compress = Y widerspricht CompressionLevelNumeric = 0.' }
-	if ((& $has 'CompressionAlgorithm') -and $sw) { & $err 'CompressionAlgorithm' 'Nur bei nativer Sicherung (ohne BackupSoftware).' }
-	if ((& $has 'CompressionLevel') -and $sw) { & $err 'CompressionLevel' 'Nur bei nativer Sicherung (ohne BackupSoftware).' }
-	if ((& $val 'CompressionAlgorithm') -eq 'ZSTD' -or (& $has 'CompressionLevel')) { & $warn 'CompressionAlgorithm' 'ZSTD / CompressionLevel erfordern SQL Server 2025.' }
-	elseif (& $has 'CompressionAlgorithm') { & $warn 'CompressionAlgorithm' 'CompressionAlgorithm erfordert SQL Server 2022 oder neuer.' }
-	if ((& $has 'CompressionLevelNumeric') -and -not $sw) { & $err 'CompressionLevelNumeric' 'Nur mit Drittanbieter-Software; nativ @CompressionLevel verwenden.' }
+	if ((& $yes 'Compress') -and $sw -and $null -ne (& $int 'CompressionLevelNumeric') -and (& $int 'CompressionLevelNumeric') -eq 0) { & $err 'Compress' 'Compress = Y contradicts CompressionLevelNumeric = 0.' }
+	if ((& $has 'CompressionAlgorithm') -and $sw) { & $err 'CompressionAlgorithm' 'Only for native backups (without BackupSoftware).' }
+	if ((& $has 'CompressionLevel') -and $sw) { & $err 'CompressionLevel' 'Only for native backups (without BackupSoftware).' }
+	if ((& $val 'CompressionAlgorithm') -eq 'ZSTD' -or (& $has 'CompressionLevel')) { & $warn 'CompressionAlgorithm' 'ZSTD / CompressionLevel require SQL Server 2025.' }
+	elseif (& $has 'CompressionAlgorithm') { & $warn 'CompressionAlgorithm' 'CompressionAlgorithm requires SQL Server 2022 or later.' }
+	if ((& $has 'CompressionLevelNumeric') -and -not $sw) { & $err 'CompressionLevelNumeric' 'Only with third-party software; for native backups use @CompressionLevel.' }
 	$cln = & $int 'CompressionLevelNumeric'
 	if ($null -ne $cln) {
 		if ($sw -eq 'LITESPEED' -and ($cln -lt 0 -or $cln -gt 8)) { & $err 'CompressionLevelNumeric' 'LiteSpeed: 0-8.' }
 		if ($sw -eq 'SQLBACKUP' -and ($cln -lt 0 -or $cln -gt 4)) { & $err 'CompressionLevelNumeric' 'SQL Backup: 0-4.' }
 		if ($sw -eq 'SQLSAFE' -and ($cln -lt 1 -or $cln -gt 4)) { & $err 'CompressionLevelNumeric' 'SQLsafe: 1-4.' }
-		if ($sw -eq 'DATA_DOMAIN_BOOST') { & $err 'CompressionLevelNumeric' 'Nicht mit DATA_DOMAIN_BOOST.' }
+		if ($sw -eq 'DATA_DOMAIN_BOOST') { & $err 'CompressionLevelNumeric' 'Not with DATA_DOMAIN_BOOST.' }
 	}
 	foreach ($n in 'BlockSize', 'BufferCount', 'MaxTransferSize') {
-		if ((& $has $n) -and $sw -in 'SQLSAFE', 'DATA_DOMAIN_BOOST') { & $err $n "Nicht mit $sw." }
-		if ((& $has $n) -and $url -and (& $has 'Credential')) { & $err $n 'Nicht bei URL-Sicherung mit Credential (Page Blob).' }
+		if ((& $has $n) -and $sw -in 'SQLSAFE', 'DATA_DOMAIN_BOOST') { & $err $n "Not with $sw." }
+		if ((& $has $n) -and $url -and (& $has 'Credential')) { & $err $n 'Not for URL backups with a credential (page blob).' }
 	}
-	if ((& $has 'BlockSize') -and $sw -eq 'SQLBACKUP') { & $err 'BlockSize' 'Nicht mit SQLBACKUP.' }
-	if ((& $has 'BufferCount') -and $sw -eq 'SQLBACKUP') { & $err 'BufferCount' 'Nicht mit SQLBACKUP.' }
+	if ((& $has 'BlockSize') -and $sw -eq 'SQLBACKUP') { & $err 'BlockSize' 'Not with SQLBACKUP.' }
+	if ((& $has 'BufferCount') -and $sw -eq 'SQLBACKUP') { & $err 'BufferCount' 'Not with SQLBACKUP.' }
 	$bc = & $int 'BufferCount'
-	if ($null -ne $bc -and $bc -le 0) { & $err 'BufferCount' 'Muss groesser 0 sein.' }
+	if ($null -ne $bc -and $bc -le 0) { & $err 'BufferCount' 'Must be greater than 0.' }
 	$mts = & $int 'MaxTransferSize'
 	if ($null -ne $mts) {
-		if ($mts -lt 65536 -or $mts -gt 20971520) { & $err 'MaxTransferSize' 'Erlaubt: 65536 bis 20971520.' }
-		elseif ($mts % 65536 -ne 0) { & $err 'MaxTransferSize' 'Muss ein Vielfaches von 65536 sein.' }
-		if ($mts -gt 1048576 -and $sw -eq 'SQLBACKUP') { & $err 'MaxTransferSize' 'SQL Backup: maximal 1048576.' }
+		if ($mts -lt 65536 -or $mts -gt 20971520) { & $err 'MaxTransferSize' 'Allowed: 65536 to 20971520.' }
+		elseif ($mts % 65536 -ne 0) { & $err 'MaxTransferSize' 'Must be a multiple of 65536.' }
+		if ($mts -gt 1048576 -and $sw -eq 'SQLBACKUP') { & $err 'MaxTransferSize' 'SQL Backup: maximum 1048576.' }
 	}
 	$nof = & $int 'NumberOfFiles'
 	if ($null -ne $nof) {
-		if ($nof -lt 1 -or $nof -gt 64) { & $err 'NumberOfFiles' 'Erlaubt: 1 bis 64.' }
-		if ($nof -gt 32 -and $sw -in 'SQLBACKUP', 'DATA_DOMAIN_BOOST') { & $err 'NumberOfFiles' "$sw`: maximal 32." }
-		if ($url -and (& $has 'Credential') -and $nof -ne 1) { & $err 'NumberOfFiles' 'URL mit Credential: nur 1 Datei.' }
+		if ($nof -lt 1 -or $nof -gt 64) { & $err 'NumberOfFiles' 'Allowed: 1 to 64.' }
+		if ($nof -gt 32 -and $sw -in 'SQLBACKUP', 'DATA_DOMAIN_BOOST') { & $err 'NumberOfFiles' "$sw`: maximum 32." }
+		if ($url -and (& $has 'Credential') -and $nof -ne 1) { & $err 'NumberOfFiles' 'URL with a credential: 1 file only.' }
 		$targets = if ($url) { & $val 'URL' } else { & $val 'Directory' }
 		if ($targets) {
 			$tc = @($targets.Split(',')).Count
-			if ($nof -lt $tc) { & $err 'NumberOfFiles' "Mindestens so viele Dateien wie Ziele ($tc)." }
-			elseif ($nof % $tc -ne 0) { & $err 'NumberOfFiles' "Muss durch die Anzahl der Ziele ($tc) teilbar sein." }
+			if ($nof -lt $tc) { & $err 'NumberOfFiles' "At least as many files as targets ($tc)." }
+			elseif ($nof % $tc -ne 0) { & $err 'NumberOfFiles' "Must be divisible by the number of targets ($tc)." }
 		}
 		if ($nof -gt 1) {
 			foreach ($fn in 'FileName', 'AvailabilityGroupFileName') {
 				$f = & $val $fn
-				if ($f -and $f -notlike '*{FileNumber}*') { & $err $fn 'Bei NumberOfFiles > 1 muss {FileNumber} enthalten sein.' }
+				if ($f -and $f -notlike '*{FileNumber}*') { & $err $fn 'With NumberOfFiles > 1 it must contain {FileNumber}.' }
 			}
 		}
 	}
-	if ((& $has 'MinBackupSizeForMultipleFiles') -and $null -eq $nof) { & $err 'MinBackupSizeForMultipleFiles' 'Nur zusammen mit @NumberOfFiles.' }
-	if ((& $has 'MaxFileSize') -and $null -ne $nof) { & $err 'MaxFileSize' '@MaxFileSize und @NumberOfFiles schliessen sich aus.' }
-	foreach ($n in 'MinBackupSizeForMultipleFiles', 'MaxFileSize') { $x = & $int $n; if ($null -ne $x -and $x -le 0) { & $err $n 'Muss groesser 0 sein.' } }
+	if ((& $has 'MinBackupSizeForMultipleFiles') -and $null -eq $nof) { & $err 'MinBackupSizeForMultipleFiles' 'Only together with @NumberOfFiles.' }
+	if ((& $has 'MaxFileSize') -and $null -ne $nof) { & $err 'MaxFileSize' '@MaxFileSize and @NumberOfFiles are mutually exclusive.' }
+	foreach ($n in 'MinBackupSizeForMultipleFiles', 'MaxFileSize') { $x = & $int $n; if ($null -ne $x -and $x -le 0) { & $err $n 'Must be greater than 0.' } }
 	$th = & $int 'Threads'
 	if ($null -ne $th) {
-		if ($sw -notin 'LITESPEED', 'SQLBACKUP', 'SQLSAFE') { & $err 'Threads' 'Nur mit LITESPEED, SQLBACKUP oder SQLSAFE.' }
+		if ($sw -notin 'LITESPEED', 'SQLBACKUP', 'SQLSAFE') { & $err 'Threads' 'Only with LITESPEED, SQLBACKUP or SQLSAFE.' }
 		if ($sw -eq 'LITESPEED' -and ($th -lt 1 -or $th -gt 32)) { & $err 'Threads' 'LiteSpeed: 1-32.' }
 		if ($sw -eq 'SQLBACKUP' -and ($th -lt 2 -or $th -gt 32)) { & $err 'Threads' 'SQL Backup: 2-32.' }
 		if ($sw -eq 'SQLSAFE' -and ($th -lt 1 -or $th -gt 64)) { & $err 'Threads' 'SQLsafe: 1-64.' }
 	}
 	$tr = & $int 'Throttle'
 	if ($null -ne $tr) {
-		if ($tr -lt 1 -or $tr -gt 100) { & $err 'Throttle' 'Erlaubt: 1-100.' }
-		if ($sw -ne 'LITESPEED') { & $err 'Throttle' 'Nur mit LITESPEED.' }
+		if ($tr -lt 1 -or $tr -gt 100) { & $err 'Throttle' 'Allowed: 1-100.' }
+		if ($sw -ne 'LITESPEED') { & $err 'Throttle' 'Only with LITESPEED.' }
 	}
-	if ((& $has 'AdaptiveCompression') -and $sw -ne 'LITESPEED') { & $err 'AdaptiveCompression' 'Nur mit LITESPEED.' }
+	if ((& $has 'AdaptiveCompression') -and $sw -ne 'LITESPEED') { & $err 'AdaptiveCompression' 'Only with LITESPEED.' }
 
 	# Verschluesselung
 	$enc = & $yes 'Encrypt'
 	$alg = & $val 'EncryptionAlgorithm'
 	if ($enc) {
-		if ($sw -eq 'DATA_DOMAIN_BOOST') { & $err 'Encrypt' 'Nicht mit DATA_DOMAIN_BOOST.' }
+		if ($sw -eq 'DATA_DOMAIN_BOOST') { & $err 'Encrypt' 'Not with DATA_DOMAIN_BOOST.' }
 		$allowed = switch ($sw) {
 			'LITESPEED' { 'RC2_40', 'RC2_56', 'RC2_112', 'RC2_128', 'TRIPLE_DES_3KEY', 'RC4_128', 'AES_128', 'AES_192', 'AES_256' }
 			'SQLBACKUP' { 'AES_128', 'AES_256' }
 			'SQLSAFE' { 'AES_128', 'AES_256' }
 			default { 'AES_128', 'AES_192', 'AES_256', 'TRIPLE_DES_3KEY' }
 		}
-		if (-not $alg) { & $err 'EncryptionAlgorithm' 'Bei Encrypt = Y ist ein Algorithmus Pflicht.' }
-		elseif ($alg -notin $allowed) { & $err 'EncryptionAlgorithm' ("Fuer diese Software erlaubt: {0}" -f ($allowed -join ', ')) }
+		if (-not $alg) { & $err 'EncryptionAlgorithm' 'Encrypt = Y requires an algorithm.' }
+		elseif ($alg -notin $allowed) { & $err 'EncryptionAlgorithm' ("Allowed for this software: {0}" -f ($allowed -join ', ')) }
 		if (-not $sw) {
 			$c = & $has 'ServerCertificate'; $a = & $has 'ServerAsymmetricKey'
-			if (-not $c -and -not $a) { & $err 'ServerCertificate' 'Native Verschluesselung: ServerCertificate oder ServerAsymmetricKey angeben.' }
-			if ($c -and $a) { & $err 'ServerAsymmetricKey' 'Nur ServerCertificate ODER ServerAsymmetricKey.' }
-		} elseif ($sw -in 'LITESPEED', 'SQLBACKUP', 'SQLSAFE' -and -not (& $has 'EncryptionKey')) { & $err 'EncryptionKey' "Bei $sw mit Encrypt = Y Pflicht." }
-	} elseif ($alg) { & $warn 'EncryptionAlgorithm' 'Wird ohne Encrypt = Y ignoriert.' }
+			if (-not $c -and -not $a) { & $err 'ServerCertificate' 'Native encryption: specify ServerCertificate or ServerAsymmetricKey.' }
+			if ($c -and $a) { & $err 'ServerAsymmetricKey' 'Only ServerCertificate OR ServerAsymmetricKey.' }
+		} elseif ($sw -in 'LITESPEED', 'SQLBACKUP', 'SQLSAFE' -and -not (& $has 'EncryptionKey')) { & $err 'EncryptionKey' "Required for $sw with Encrypt = Y." }
+	} elseif ($alg) { & $warn 'EncryptionAlgorithm' 'Ignored without Encrypt = Y.' }
 	if (-not ($enc -and -not $sw)) {
-		if (& $has 'ServerCertificate') { & $err 'ServerCertificate' 'Nur bei nativer Sicherung mit Encrypt = Y.' }
-		if (& $has 'ServerAsymmetricKey') { & $err 'ServerAsymmetricKey' 'Nur bei nativer Sicherung mit Encrypt = Y.' }
+		if (& $has 'ServerCertificate') { & $err 'ServerCertificate' 'Only for native backups with Encrypt = Y.' }
+		if (& $has 'ServerAsymmetricKey') { & $err 'ServerAsymmetricKey' 'Only for native backups with Encrypt = Y.' }
 	}
 	if (& $has 'EncryptionKey') {
-		if (-not $sw) { & $err 'EncryptionKey' 'Nur mit Drittanbieter-Software.' }
-		if (-not $enc) { & $err 'EncryptionKey' 'Nur mit Encrypt = Y.' }
-		& $warn 'EncryptionKey' 'Der Schluessel steht im Klartext im Befehl / Agent-Job.'
+		if (-not $sw) { & $err 'EncryptionKey' 'Only with third-party software.' }
+		if (-not $enc) { & $err 'EncryptionKey' 'Only with Encrypt = Y.' }
+		& $warn 'EncryptionKey' 'The key appears in plain text in the command / Agent job.'
 	}
 
 	# Bedingungen
 	$mml = & $int 'MinModificationLevel'
 	if ($null -ne $mml) {
-		if ($mml -le 0 -or $mml -gt 100) { & $err 'MinModificationLevel' 'Erlaubt: 1-100.' }
-		if ($bt -ne 'DIFF') { & $err 'MinModificationLevel' 'Nur bei BackupType DIFF.' }
-		if (-not (& $yes 'ChangeBackupType')) { & $err 'MinModificationLevel' 'Erfordert ChangeBackupType = Y.' }
+		if ($mml -le 0 -or $mml -gt 100) { & $err 'MinModificationLevel' 'Allowed: 1-100.' }
+		if ($bt -ne 'DIFF') { & $err 'MinModificationLevel' 'Only with BackupType DIFF.' }
+		if (-not (& $yes 'ChangeBackupType')) { & $err 'MinModificationLevel' 'Requires ChangeBackupType = Y.' }
 	}
 	if (& $has 'MinDatabaseSizeForDifferentialBackup') {
-		if ($bt -ne 'DIFF') { & $err 'MinDatabaseSizeForDifferentialBackup' 'Nur bei BackupType DIFF.' }
-		$x = & $int 'MinDatabaseSizeForDifferentialBackup'; if ($null -ne $x -and $x -le 0) { & $err 'MinDatabaseSizeForDifferentialBackup' 'Muss groesser 0 sein.' }
+		if ($bt -ne 'DIFF') { & $err 'MinDatabaseSizeForDifferentialBackup' 'Only with BackupType DIFF.' }
+		$x = & $int 'MinDatabaseSizeForDifferentialBackup'; if ($null -ne $x -and $x -le 0) { & $err 'MinDatabaseSizeForDifferentialBackup' 'Must be greater than 0.' }
 	}
 	foreach ($n in 'MinLogSizeSinceLastLogBackup', 'MinTimeSinceLastLogBackup') {
-		if ((& $has $n) -and $bt -ne 'LOG') { & $err $n 'Nur bei BackupType LOG.' }
+		if ((& $has $n) -and $bt -ne 'LOG') { & $err $n 'Only with BackupType LOG.' }
 	}
 	if ((& $has 'MinLogSizeSinceLastLogBackup') -xor (& $has 'MinTimeSinceLastLogBackup')) {
-		& $err 'MinTimeSinceLastLogBackup' 'MinLogSizeSinceLastLogBackup und MinTimeSinceLastLogBackup nur gemeinsam.'
+		& $err 'MinTimeSinceLastLogBackup' 'MinLogSizeSinceLastLogBackup and MinTimeSinceLastLogBackup only together.'
 	}
 
 	# Optionen
-	if ((& $yes 'ReadWriteFileGroups') -and $bt -eq 'LOG') { & $err 'ReadWriteFileGroups' 'Nicht bei LOG.' }
+	if ((& $yes 'ReadWriteFileGroups') -and $bt -eq 'LOG') { & $err 'ReadWriteFileGroups' 'Not with LOG.' }
 	if (& $yes 'NoRecovery') {
-		if ($bt -ne 'LOG') { & $err 'NoRecovery' 'Nur bei LOG.' }
-		if ($sw -eq 'SQLSAFE') { & $err 'NoRecovery' 'Nicht mit SQLSAFE.' }
-		& $warn 'NoRecovery' 'Die Datenbanken gehen danach in den Zustand RESTORING!'
+		if ($bt -ne 'LOG') { & $err 'NoRecovery' 'Only with LOG.' }
+		if ($sw -eq 'SQLSAFE') { & $err 'NoRecovery' 'Not with SQLSAFE.' }
+		& $warn 'NoRecovery' 'The databases go into the RESTORING state afterwards!'
 	}
 	foreach ($n in 'Init', 'Format') {
 		if (& $yes $n) {
-			if ($bt -eq 'LOG') { & $err $n 'Nicht bei LOG.' }
-			if ($sw -eq 'DATA_DOMAIN_BOOST') { & $err $n 'Nicht mit DATA_DOMAIN_BOOST.' }
+			if ($bt -eq 'LOG') { & $err $n 'Not with LOG.' }
+			if ($sw -eq 'DATA_DOMAIN_BOOST') { & $err $n 'Not with DATA_DOMAIN_BOOST.' }
 		}
 	}
 	if (& $yes 'ObjectLevelRecoveryMap') {
-		if ($sw -ne 'LITESPEED') { & $err 'ObjectLevelRecoveryMap' 'Nur mit LITESPEED.' }
-		if ($bt -eq 'LOG') { & $err 'ObjectLevelRecoveryMap' 'Nicht bei LOG.' }
+		if ($sw -ne 'LITESPEED') { & $err 'ObjectLevelRecoveryMap' 'Only with LITESPEED.' }
+		if ($bt -eq 'LOG') { & $err 'ObjectLevelRecoveryMap' 'Not with LOG.' }
 	}
 	$st = & $int 'Stats'
-	if ($null -ne $st -and ($st -le 0 -or $st -gt 100)) { & $err 'Stats' 'Erlaubt: 1-100.' }
-	$x = & $int 'RetainDays'; if ($null -ne $x -and $x -lt 0) { & $err 'RetainDays' 'Darf nicht negativ sein.' }
-	$x = & $int 'MirrorCleanupTime'; if ($null -ne $x -and $x -lt 0) { & $err 'MirrorCleanupTime' 'Darf nicht negativ sein.' }
+	if ($null -ne $st -and ($st -le 0 -or $st -gt 100)) { & $err 'Stats' 'Allowed: 1-100.' }
+	$x = & $int 'RetainDays'; if ($null -ne $x -and $x -lt 0) { & $err 'RetainDays' 'Must not be negative.' }
+	$x = & $int 'MirrorCleanupTime'; if ($null -ne $x -and $x -lt 0) { & $err 'MirrorCleanupTime' 'Must not be negative.' }
 
 	# Drittanbieter
 	foreach ($n in 'DataDomainBoostHost', 'DataDomainBoostUser', 'DataDomainBoostDevicePath') {
-		if ((& $has $n) -and $sw -ne 'DATA_DOMAIN_BOOST') { & $err $n 'Nur mit DATA_DOMAIN_BOOST.' }
-		if (-not (& $has $n) -and $sw -eq 'DATA_DOMAIN_BOOST') { & $err $n 'Bei DATA_DOMAIN_BOOST Pflicht.' }
+		if ((& $has $n) -and $sw -ne 'DATA_DOMAIN_BOOST') { & $err $n 'Only with DATA_DOMAIN_BOOST.' }
+		if (-not (& $has $n) -and $sw -eq 'DATA_DOMAIN_BOOST') { & $err $n 'Required with DATA_DOMAIN_BOOST.' }
 	}
-	if ((& $has 'DataDomainBoostLockboxPath') -and $sw -ne 'DATA_DOMAIN_BOOST') { & $err 'DataDomainBoostLockboxPath' 'Nur mit DATA_DOMAIN_BOOST.' }
-	if ((& $yes 'DataDomainBoostNoOutputTable') -and $sw -ne 'DATA_DOMAIN_BOOST') { & $err 'DataDomainBoostNoOutputTable' 'Nur mit DATA_DOMAIN_BOOST.' }
+	if ((& $has 'DataDomainBoostLockboxPath') -and $sw -ne 'DATA_DOMAIN_BOOST') { & $err 'DataDomainBoostLockboxPath' 'Only with DATA_DOMAIN_BOOST.' }
+	if ((& $yes 'DataDomainBoostNoOutputTable') -and $sw -ne 'DATA_DOMAIN_BOOST') { & $err 'DataDomainBoostNoOutputTable' 'Only with DATA_DOMAIN_BOOST.' }
 
 	# Dateinamen
 	foreach ($n in 'FileName', 'AvailabilityGroupFileName') {
 		$f = & $val $n
 		if (-not $f) { continue }
-		if ($f -notlike '*.{FileExtension}') { & $err $n 'Muss auf .{FileExtension} enden.' }
-		if ($f -like '*{DirectorySeparator}*' -or $f.Contains('/') -or $f.Contains('\')) { & $err $n 'Darf keine Pfadtrenner enthalten.' }
+		if ($f -notlike '*.{FileExtension}') { & $err $n 'Must end with .{FileExtension}.' }
+		if ($f -like '*{DirectorySeparator}*' -or $f.Contains('/') -or $f.Contains('\')) { & $err $n 'Must not contain path separators.' }
 	}
 	foreach ($n in 'DirectoryStructure', 'AvailabilityGroupDirectoryStructure', 'FileName', 'AvailabilityGroupFileName') {
 		$f = & $val $n
 		if (-not $f) { continue }
 		$rest = $f
 		foreach ($t in $script:sobTokens) { $rest = $rest.Replace($t, '') }
-		if ($rest -match '[{}]') { & $err $n 'Enthaelt ein unbekanntes Token in { }.' }
-		if ($n -like '*Directory*' -and ($f -match '\{FileNumber\}|\{NumberOfFiles\}|\{FileExtension\}')) { & $err $n '{FileNumber}, {NumberOfFiles}, {FileExtension} nur im Dateinamen.' }
+		if ($rest -match '[{}]') { & $err $n 'Contains an unknown token in { }.' }
+		if ($n -like '*Directory*' -and ($f -match '\{FileNumber\}|\{NumberOfFiles\}|\{FileExtension\}')) { & $err $n '{FileNumber}, {NumberOfFiles}, {FileExtension} only in the file name.' }
 	}
 	foreach ($n in 'FileExtensionFull', 'FileExtensionDiff', 'FileExtensionLog') {
-		if ((& $val $n) -like '*.*') { & $err $n 'Ohne Punkt angeben (z.B. bak).' }
+		if ((& $val $n) -like '*.*') { & $err $n 'Specify without a dot (e.g. bak).' }
 	}
-	if ((& $has 'StringDelimiter') -and (& $val 'StringDelimiter').Length -ne 1) { & $err 'StringDelimiter' 'Genau ein Zeichen.' }
+	if ((& $has 'StringDelimiter') -and (& $val 'StringDelimiter').Length -ne 1) { & $err 'StringDelimiter' 'Exactly one character.' }
 
 	# Ausfuehrung
-	if ((& $yes 'DatabasesInParallel') -and -not (& $yes 'LogToTable')) { & $warn 'DatabasesInParallel' 'Parallelbetrieb braucht die Tabellen dbo.Queue und dbo.QueueDatabase; LogToTable = Y empfohlen.' }
-	if (-not (& $yes 'LogToTable')) { & $warn 'LogToTable' 'LogToTable = Y empfohlen (Protokoll in dbo.CommandLog).' }
-	if ((& $val 'Execute') -eq 'N') { & $warn 'Execute' 'Execute = N: es wird nichts gesichert, nur ausgegeben.' }
+	if ((& $yes 'DatabasesInParallel') -and -not (& $yes 'LogToTable')) { & $warn 'DatabasesInParallel' 'Parallel mode needs the tables dbo.Queue and dbo.QueueDatabase; LogToTable = Y is recommended.' }
+	if (-not (& $yes 'LogToTable')) { & $warn 'LogToTable' 'LogToTable = Y is recommended (log in dbo.CommandLog).' }
+	if ((& $val 'Execute') -eq 'N') { & $warn 'Execute' 'Execute = N: nothing is backed up, the commands are only printed.' }
 
 	$out
 }
