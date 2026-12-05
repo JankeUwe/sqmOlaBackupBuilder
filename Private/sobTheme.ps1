@@ -151,12 +151,14 @@ function Invoke-sobDrawTab($Tabs, $e) {
 	$c = $script:sobColors
 	$sel = $e.Index -eq $Tabs.SelectedIndex
 	$g = $e.Graphics
-	# Flaeche hinter den Reitern einmalig dunkel fuellen
-	if ($e.Index -eq 0) {
-		$strip = New-Object System.Drawing.SolidBrush($c.Bg)
-		$g.FillRectangle($strip, 0, 0, $Tabs.Width, $e.Bounds.Bottom + 3)
-		$strip.Dispose()
-	}
+	# Flaeche hinter den Reitern dunkel fuellen, aber nur die eigene Spalte (plus Rand links/rechts beim
+	# ersten/letzten Reiter). Den ganzen Streifen zu fuellen loescht die anderen Reiter, wenn Windows nur
+	# einen Reiter neu zeichnet (z. B. beim Zurueckwechseln auf Reiter 0).
+	$strip = New-Object System.Drawing.SolidBrush($c.Bg)
+	$x0 = if ($e.Index -eq 0) { 0 } else { $e.Bounds.X }
+	$x1 = if ($e.Index -eq $Tabs.TabCount - 1) { $Tabs.Width } else { $e.Bounds.Right }
+	$g.FillRectangle($strip, $x0, 0, ($x1 - $x0), $e.Bounds.Bottom + 3)
+	$strip.Dispose()
 	$back = New-Object System.Drawing.SolidBrush($(if ($sel) { $c.Surface } else { $c.Bg }))
 	$g.FillRectangle($back, $e.Bounds)
 	$back.Dispose()

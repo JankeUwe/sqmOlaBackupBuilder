@@ -1,5 +1,17 @@
 # sqmOlaBackupBuilder - Changelog
 
+## [Unreleased]
+
+### Intern
+
+- Zeichenroutine fuer Reiter im dunklen Design (`Invoke-sobDrawTab`): Beim Zeichnen des ersten
+  Reiters wurde der ganze Reiterstreifen dunkel uebermalt. Zeichnet Windows nur einen Reiter neu
+  (z. B. beim Zurueckwechseln auf den ersten Reiter), verschwanden dadurch alle anderen
+  Reiterkoepfe. Jetzt fuellt jeder Reiter nur seine eigene Spalte. Die GUI enthaelt derzeit keinen
+  TabControl, fuer Anwender aendert sich nichts; die Korrektur verhindert den Fehler, sobald einer
+  hinzukommt. Geprueft unter Windows PowerShell 5.1 mit einem Test-TabControl: vorher 4 von 5
+  Reiterkoepfen leer, nachher alle 5 vollstaendig.
+
 ## [0.1.0.0] - 2026-10-10
 
 ### Erste Version
